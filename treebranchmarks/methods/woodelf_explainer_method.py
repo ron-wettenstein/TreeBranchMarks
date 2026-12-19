@@ -13,6 +13,13 @@ limits:
 - background_shap:              extrapolate when D > 18
 - background_shap_interactions: extrapolate when D > 15
 
+(each only when T > 1).  How long the deep background cells take depends on the
+woodelf version: from 0.5.3 sparse WOODELF computes the valid pairs only and grows
+about linearly in n + m on deep trees, while woodelf 0.4.8's sparse path grows faster
+(depth 30: 10.6 s, 23 s, 62 s as n and m double twice), which extrapolates to hours
+on the fraud depth-sweep cells with n = 100k, m = 400k.  ``woodelf_version_method``
+marks those cells not supported for versions before 0.5.3.
+
 The GPU variant still goes through ``woodelf_for_high_depth`` (calc_metric only
 takes the hybrid path when ``GPU=False``), so it keeps the memory-crash depths.
 """
