@@ -1,19 +1,18 @@
 <p>This report compares <strong>Woodelf</strong> against
-<a href="https://github.com/mmschlk/shapiq" target="_blank">shapiq</a>'s
+<a href="https://github.com/mmschlk/shapiq" target="_blank">shapiq</a>'s own algorithms in
 <code>TreeExplainer</code> on <strong>interventional</strong> (background) Shapley values and
-Shapley interaction values. No path-dependent tasks are included.</p>
+Shapley interaction values, with <strong>woodelf 0.5.4</strong> and <strong>shapiq 1.9.0</strong>.</p>
 
-<p>The question the experiment is built to answer is <strong>where the turn-over point
-lies</strong>: from what data size onward is it worth reaching for Woodelf instead of shapiq?</p>
+<p>The question is <strong>where the switch point lies</strong>: from what data size is Woodelf
+the faster choice? shapiq 1.9.0 already makes this choice itself:
+<code>TreeExplainer(backend="auto")</code> hands interventional inputs with
+<code>n &times; m &ge; 100,000</code> to Woodelf. The crossings in this report are what that
+cut-off should be.</p>
 
 <h3>What is being compared</h3>
 <table class="summary-table">
   <thead>
-    <tr>
-      <th>Task</th>
-      <th>Woodelf</th>
-      <th>shapiq</th>
-    </tr>
+    <tr><th>Task</th><th>Woodelf</th><th>shapiq</th></tr>
   </thead>
   <tbody>
     <tr>
@@ -22,8 +21,8 @@ lies</strong>: from what data size onward is it worth reaching for Woodelf inste
       <td><code>max_order=1, index="SV"</code></td>
     </tr>
     <tr>
-      <td>Background interactions (order&nbsp;2, pairwise)</td>
-      <td><code>ShapleyInteractionValues()</code></td>
+      <td>Background interactions (order&nbsp;2)</td>
+      <td><code>GeneralShapleyInteractionValues(min_order=1, max_order=2)</code></td>
       <td><code>max_order=2, index="SII"</code></td>
     </tr>
     <tr>
@@ -34,143 +33,83 @@ lies</strong>: from what data size onward is it worth reaching for Woodelf inste
   </tbody>
 </table>
 
-<p>Both sides are configured to compute the <em>same quantity</em>. This was verified before
-the benchmark was run (XGBoost, California Housing, <code>D=4</code>, <code>T=20</code>,
-<code>n=2</code>, <code>m=50</code>): order&nbsp;1 agrees to <code>1.7e-08</code>,
-order&nbsp;2 to <code>4.8e-09</code> after undoing Woodelf's <code>shap</code>-package
-convention of reporting each pair twice at half value, and order&nbsp;3 to
-<code>1.2e-09</code>. Order&nbsp;3 asks Woodelf for orders 1&ndash;3 rather than order 3
-alone, because shapiq's <code>max_order=3</code> computes every order up to 3 internally
-regardless of <code>min_order</code> &mdash; so this keeps the two doing equal work.</p>
+<p><strong>Woodelf</strong> runs exactly what shapiq's own Woodelf backend runs after the
+switch: the same metric (shapiq's SII of order <em>k</em> computes every order up to
+<em>k</em>, so Woodelf is asked for orders 1&ndash;<em>k</em> too) and the same two calls,
+<code>load_decision_tree_ensemble_model</code> and <code>hybrid_woodelf</code>. Its times
+match <code>TreeExplainer(backend="woodelf")</code> within noise (0.85 vs 0.81&nbsp;s on
+California Housing, <code>D=6</code>, <code>n=m=1,000</code>, order 1).
+<strong>shapiq</strong> is forced to <code>backend="shapiq"</code>; its time includes the
+explainer build (lazy since 1.9.0, so it is built explicitly and counted once) and the
+assembly of the <code>InteractionValuesBatch</code> that <code>explain_X</code> returns.</p>
 
-<p>Both timings include the model parse: shapiq's <code>TreeExplainer</code> construction
-(which also preprocesses the background set, and so grows with <em>m</em>) and Woodelf's
-<code>load_decision_tree_ensemble_model</code>. This is the wall-clock cost a user actually
-pays to go from a trained model plus data to a set of values.</p>
+<p>The two compute the same numbers: the largest difference is <code>2.5e-08</code> at orders
+1&ndash;3 (XGBoost, California Housing, <code>D=4</code>, <code>T=20</code>, <code>n=2</code>,
+<code>m=50</code>).</p>
 
-<h3>Datasets and models</h3>
-<p>All models are XGBoost with <code>T=100</code> trees, <code>learning_rate=0.1</code>,
-<code>subsample=0.8</code>, <code>colsample_bytree=0.8</code>.</p>
-<table class="summary-table">
-  <thead>
-    <tr>
-      <th>Dataset</th>
-      <th>Rows</th>
-      <th>Features</th>
-      <th>Task</th>
-      <th><em>n</em> values</th>
-      <th><em>m</em> values</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>California Housing</td>
-      <td>20,640</td>
-      <td>8</td>
-      <td>regression</td>
-      <td>1, 10, 100, 1,000, 10,000</td>
-      <td>1, 10, 100, 1,000</td>
-    </tr>
-    <tr>
-      <td>Breast Cancer (Wisconsin)</td>
-      <td>569</td>
-      <td>30</td>
-      <td>classification</td>
-      <td>1, 10, 100, 250</td>
-      <td>1, 10, 100, 250</td>
-    </tr>
-    <tr>
-      <td>Fraud Detection (IEEE-CIS)</td>
-      <td>590,540</td>
-      <td>397</td>
-      <td>classification</td>
-      <td>1, 10, 100, 1,000, 10,000</td>
-      <td>1, 10, 100, 1,000</td>
-    </tr>
-  </tbody>
-</table>
-
-<p>Breast Cancer holds only 569 rows, so the 1,000 and 10,000 points cannot be sampled from
-it without replacement; its values stop at 250 (<code>n + m = 500 &le; 569</code>). Recording
-<code>n = 10,000</code> for what is really a 569-row run would be misleading, so the dataset
-instead contributes the &ldquo;few rows, many features&rdquo; corner of the comparison.</p>
-
-<h3>Sweeps &mdash; trimmed to the crossing band</h3>
-
-<p>Not every combination of those <em>n</em> and <em>m</em> values is measured. The
-experiment deliberately skips cells where <strong>Woodelf wins by more than about
-30&times;</strong>: each such cell costs shapiq a full time budget to confirm a foregone
-conclusion, and tells us nothing about <em>where</em> the threshold sits.</p>
-
-<p>The rule is a single number per (dataset, order). shapiq costs
-<code>build(m) + n &times; per_row(m)</code> with <code>per_row</code> very close to linear in
-<em>m</em>, while Woodelf is near-flat across this whole range &mdash; so setting the two equal
-makes the crossing a curve of <strong>constant <em>n</em> &times; <em>m</em></strong>. Measured
-crossing products (<code>D = 6</code>, <code>T = 100</code>):</p>
+<h3>What changed since the August 2026 run</h3>
+<p>shapiq's interventional explainer became two to three orders of magnitude faster
+(shapiq PR #590). Its per-row cost is now a fixed part plus a part linear in <em>m</em>,
+while Woodelf still costs about the same at every <em>n</em> and <em>m</em> (about twice as
+much at 10,000). Probes at <code>D = 6</code>, <code>T = 100</code>, order&nbsp;1:</p>
 
 <table class="summary-table">
   <thead>
-    <tr><th>Dataset</th><th>Order</th><th>shapiq per-row cost</th><th>Woodelf</th><th>Crossing <em>n</em>&times;<em>m</em></th></tr>
+    <tr><th>Dataset</th><th>shapiq per row</th><th>Woodelf</th>
+        <th>Crossing <em>n</em> at <em>m</em> = 10 / 100 / 1,000 / 10,000</th></tr>
   </thead>
   <tbody>
-    <tr><td>California Housing</td><td>1&ndash;3</td><td>&asymp; 0.0095 &times; <em>m</em> s</td><td>&asymp; 2.5 s</td><td>&asymp; 300</td></tr>
-    <tr><td>Breast Cancer</td><td>1&ndash;3</td><td>&asymp; 0.0055 &times; <em>m</em> s</td><td>&asymp; 0.3 s</td><td>&asymp; 60</td></tr>
-    <tr><td>Fraud Detection</td><td>1, 2</td><td>&asymp; 0.006 &times; <em>m</em> s</td><td>&asymp; 2.5 s</td><td>&asymp; 400</td></tr>
-    <tr><td>Fraud Detection</td><td>3</td><td>&asymp; 0.00087 &times; <em>m</em> s</td><td>&asymp; 3.9 s</td><td>&asymp; 4,500</td></tr>
+    <tr><td>California Housing</td><td>0.45&nbsp;ms + 3.3&nbsp;&micro;s &times; <em>m</em></td><td>&asymp; 0.9 s</td><td>&asymp; 2,000 / 1,100 / 240 / 50</td></tr>
+    <tr><td>Fraud Detection</td><td>0.45&nbsp;ms + 7&ndash;12&nbsp;&micro;s &times; <em>m</em></td><td>&asymp; 0.75 s</td><td>&asymp; 1,500 / 600 / 100 / 12</td></tr>
   </tbody>
 </table>
 
-<p>Fraud order&nbsp;3 sits an order of magnitude higher than its own order&nbsp;2 because 397
-features push shapiq past its dense-buffer limit and onto the sparse kernel, which is
-substantially faster than the dense path it uses at order&nbsp;2.</p>
+<p>So the crossing is no longer a curve of constant <em>n</em>&nbsp;&times;&nbsp;<em>m</em>. At
+small <em>m</em> shapiq's fixed per-row cost decides it and Woodelf needs <em>n</em> in the
+thousands; at large <em>m</em> the <em>m</em>-linear part decides it, around
+<em>n</em>&nbsp;&times;&nbsp;<em>m</em>&nbsp;&asymp;&nbsp;5&times;10<sup>5</sup>. Depth moves the
+crossing up: at <code>D = 12</code>, <code>m = 10</code> it is about <em>n</em> = 4,000 at
+order&nbsp;1.</p>
 
-<ul>
-  <li><strong>n-sweep missions</strong> &mdash; one per (dataset, order, <em>m</em>) at
-      <code>D&nbsp;=&nbsp;6</code>, sweeping <em>n</em> across the crossing. <em>n</em> is the
-      single free variable, so each mission reads directly as &ldquo;at this <em>m</em>,
-      Woodelf takes the lead from <em>n</em>&nbsp;=&nbsp;X onward&rdquo;.</li>
-  <li><strong>Depth missions</strong> &mdash; <code>D &isin; {4, 6, 9, 12}</code> at
-      <code>m&nbsp;=&nbsp;10</code> and the <em>n</em> closest to that (dataset, order)'s own
-      crossing. Running them <em>at</em> the crossing rather than at one shared
-      <code>(n, m)</code> means the sweep shows how depth <em>moves</em> the crossing, instead
-      of re-confirming a winner that data size had already decided.</li>
-</ul>
+<h3>Datasets, models and sweeps</h3>
+<p>All models are XGBoost with <code>T = 100</code> trees, <code>learning_rate = 0.1</code>,
+<code>subsample = 0.8</code>, <code>colsample_bytree = 0.8</code>. Every mission is one
+<strong><em>n</em>-sweep</strong> at a fixed (dataset, order, <em>D</em>, <em>m</em>), so it
+reads as &ldquo;at this <em>m</em> and depth, Woodelf leads from <em>n</em>&nbsp;=&nbsp;X&rdquo;.</p>
+<table class="summary-table">
+  <thead>
+    <tr><th>Dataset</th><th>Rows</th><th>Features</th><th><em>D</em></th><th><em>m</em></th><th><em>n</em></th></tr>
+  </thead>
+  <tbody>
+    <tr><td>California Housing</td><td>20,640</td><td>8</td><td>4, 6, 9, 12</td>
+        <td>10, 100, 1,000, 10,000 (<code>D = 12</code>: 10, 1,000)</td>
+        <td rowspan="2"><code>D = 6</code>: 1, 3, 10, &hellip;, 30,000; other depths: 1, 10, &hellip;, 10,000; always <em>n</em> + <em>m</em> &le; rows</td></tr>
+    <tr><td>Fraud Detection (IEEE-CIS)</td><td>590,540</td><td>397</td><td>4, 6, 9, 12</td>
+        <td>10, 100, 1,000, 10,000 (<code>D = 12</code>: 10, 1,000)</td></tr>
+    <tr><td>Breast Cancer (Wisconsin)</td><td>569</td><td>30</td><td>4, 6</td>
+        <td>10, 100, 250</td><td>1, 3, 10, 30, 100, 300</td></tr>
+  </tbody>
+</table>
 
-<p><em>m</em> stops at 1,000 for the same reason: by <code>m = 1,000</code> shapiq already
-loses at <code>n = 1</code> on every dataset, so an <code>m = 10,000</code> column could only
-re-confirm a Woodelf win &mdash; at roughly 107&nbsp;s per cell, the most expensive cells in
-the experiment.</p>
+<p><code>D = 6</code> is XGBoost's default depth, so it gets the dense half-decade grid. The
+other depths show how depth moves the crossing. <code>D = 12</code> runs two <em>m</em>
+values only, because each Woodelf order-3 run costs one to three minutes there. Breast Cancer
+contributes the &ldquo;few rows, many features&rdquo; corner: its trees stop growing at about
+depth 6, and with 569 rows its crossings mostly lie past the data.</p>
 
 <h3>How long runs are handled</h3>
-<p>Interventional shapiq costs roughly <code>O(n &times; m)</code> and explains
-<strong>one row at a time</strong> &mdash; <code>explain_X</code> is a plain Python loop over
-rows. Cells past the crossing would run for hours, so they are not measured to completion.
-Instead shapiq explains rows until a wall-clock budget (45&nbsp;s) is spent and the result is
-extrapolated linearly in <em>n</em>:</p>
-
-<pre><code>total = build_time + (loop_time / rows_done) &times; n</code></pre>
-
-<p>Such cells are marked <strong>estimated</strong> in the report and are still scored &mdash;
-an extrapolated time is real performance data. The extrapolation is linear only in the
-dimension that genuinely is linear: per-row cost is stable across rows, and <em>m</em> is
-never extrapolated, since the full background set is always handed to the explainer. Rows are
-drawn from an already-randomised permutation, so the explained prefix is an unbiased sample.
-Worst-case cost of a cell is the explainer build plus one row.</p>
-
-<p>Woodelf is left uncapped &mdash; it never needed a cap. The most expensive cell measured
-anywhere was 8.4&nbsp;s (Fraud, <code>n = m = 10,000</code>, order&nbsp;3).</p>
+<p>shapiq explains rows one at a time until a 10&nbsp;s budget is spent, then extrapolates
+linearly in <em>n</em>:</p>
+<pre><code>total = build + (loop_time / rows_done + batch_assembly_per_row) &times; n</code></pre>
+<p>Such cells are marked <strong>estimated</strong> and are still scored. Per-row cost is stable
+and the explained rows are a random sample, so tens to thousands of rows are plenty;
+<em>m</em> is never extrapolated. Woodelf is not capped.</p>
 
 <h3>Reading the report</h3>
 <p>Per group <code>(dataset, mission, task, n, m, D, ensemble)</code> the faster method scores
-100 and the slower scores <code>(winner / loser) &times; 100</code>. Because shapiq's cost
-grows with <em>n</em> &times; <em>m</em> while Woodelf's stays near-flat, each n-sweep mission
-crosses exactly once: read off the smallest <em>n</em> at which Woodelf takes the lead, and
-compare that <em>n</em> across the <em>m</em> values to trace the threshold curve.</p>
-
-<p>One caveat on the trimmed design: the crossing products above were used to <em>choose</em>
-which cells to run, so the measured crossings will land near the middle of each sweep by
-construction. That is selection of where to look, not of what is found &mdash; every reported
-time is measured (or extrapolated in <em>n</em>) independently of the estimates that picked the
-cell. What the trimming does forfeit is the far field: this report cannot say <em>how large</em>
-Woodelf's margin grows at <code>n = m = 10,000</code>, only that the margin is already past
-30&times; where the sweeps end.</p>
+100 and the slower one <code>(winner / loser) &times; 100</code>. Each sweep crosses once:
+shapiq grows linearly in <em>n</em> while Woodelf stays nearly flat.
+<code>python -m benchmarks.woodelf_vs_shapiq_crossings</code> reads the results and prints the
+interpolated crossing <em>n</em> of every sweep, the slowdown shapiq's cut-off causes on the
+measured cells, and the best rule of the form
+<code>n &times; (m + m0) &ge; C</code>.</p>
