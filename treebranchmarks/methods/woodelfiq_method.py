@@ -24,26 +24,10 @@ under ``feature_perturbation="auto"``.
 
 The same work shapiq hands to Woodelf
 -------------------------------------
-shapiq >= 1.9.0 routes large interventional inputs to Woodelf on its own
-(``TreeExplainer(backend="auto")``, see ``TreeExplainer._run_woodelf``).  For
-``index="SV"`` it asks for ``ShapleyValues()`` and for ``index="SII"`` with
-``max_order=k`` for ``GeneralShapleyInteractionValues(1, k)``, then calls exactly the
-two functions timed here:
-
-    load_decision_tree_ensemble_model(model, columns)   # parse
-    hybrid_woodelf(ensemble, X_explain, X_background, metric)
-
-So the crossing between this approach and ``ShapiqApproach`` (which forces
-``backend="shapiq"``) is the switch point of shapiq's own routing.  shapiq's
-wrapper around the call adds little: measured on California Housing
-(``D=6``, ``T=100``, ``n=1000``, ``m=1000``, order 1), ``backend="woodelf"``
-construction + ``explain_X`` took 0.78 s against 0.78 s for the two calls above.
-
-Orders 2 and 3 ask for every order from 1 up, because shapiq's SII with
-``max_order=k`` computes every order up to ``k`` — the two then do equal work.  The
-August 2026 version of this benchmark used ``ShapleyInteractionValues()`` for order 2
-(pairs only, ``shap`` convention), which computes less than both shapiq and shapiq's
-Woodelf backend do.
+shapiq 1.9.0 sends large interventional inputs to Woodelf with the same metric and the same
+two calls timed here (``load_decision_tree_ensemble_model`` and ``hybrid_woodelf``), so the
+crossing with ``ShapiqApproach`` is shapiq's switch point.
+Order k asks for orders 1 to k because shapiq's SII with ``max_order=k`` computes them all.
 
 Why not reuse ``WoodelfApproach``?
 ----------------------------------

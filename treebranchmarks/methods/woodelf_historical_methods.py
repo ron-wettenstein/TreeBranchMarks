@@ -208,13 +208,9 @@ class WoodelfHDHistoricalApproach(Approach):
     SHAP tasks (PD + BG):  extrapolate from one tree when D > 18 (and T > 1).
     IV tasks (PD + BG):    extrapolate from one tree when D > 15 (and T > 1).
 
-    Memory crashes follow the installed woodelf:
-
-    - woodelf >= 0.5.0 (WoodelfHD v2): every task once a root-to-leaf path holds 30 unique
-      features.  Measured in the WoodelfHD paper (IEEE-CIS, memory appendix): Background
-      SHAP needs 1.9 GB at D_u = 24 and 9.7 GB at D_u = 27, and goes past 50 GB at
-      D_u = 30.  The fraud depth-sweep models have D_u = D up to D = 30.
-    - woodelf < 0.5.0 (WoodelfHD v1): Background SHAP at D >= 20, interactions at D >= 18.
+    Memory crash: every task once a path has 30 unique features on woodelf >= 0.5.0 (over
+    50 GB in the WoodelfHD paper). Before 0.5.0, BG SHAP at D >= 20 and interactions at
+    D >= 18.
     """
 
     name = "WoodelfHD"

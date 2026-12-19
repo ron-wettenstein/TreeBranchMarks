@@ -20,15 +20,9 @@ Depth limits are inferred automatically from the git ref:
   Tag 0.2.9 – 0.2.15  → all tasks limited at D=18/20 (PD) or D=15/18 (IV)
   Tag <= 0.2.8         → all tasks crash at D=11
 
-Tags from 0.5.3 have WoodelfHD v2 (0.5.0), hybrid thresholds that keep it up to
-depth 25 (0.5.2) and sparse WOODELF on the valid pairs only (0.5.3).  Every other
-ref is also marked *not supported* on interventional cells with D >= 25 where both
-n and m are at least 10,000: there its sparse path grows faster than linearly in
-n + m (woodelf 0.4.8, depth 30: 10.6 s, 23 s, 62 s as n and m double twice), so the
-fraud depth-sweep cells with n = 100k, m = 400k would take hours each.  At depth 20
-it stays near-linear (0.4.8: 6.6 s, then 22 s at 4x the rows; v0.4.3 ran the full
-cell in 244 s), and with m = 100 the background patterns stay few, so those cells
-are measured, as in the June 2026 versions report.
+Other refs (older tags and branches) are also marked *not supported* on interventional
+cells with D >= 25 where n and m are both at least 10,000. Their sparse path grows faster
+than linearly there and would take hours per cell.
 
 Usage
 -----

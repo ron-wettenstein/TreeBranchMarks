@@ -1,82 +1,24 @@
 """
-Woodelf vs shapiq — path-dependent SHAP and interaction values.
+Woodelf vs shapiq: path-dependent SHAP and interaction values, orders 1-3.
 
-The path-dependent sibling of ``woodelf_vs_shapiq_experiment.py``.  Same question — from
-which ``n`` is Woodelf faster than shapiq's own algorithms? — same datasets, same three
-orders, same budget machinery.  There is no ``m``: path-dependent explainers read coverage
-off the tree itself and take no background set, so ``n`` is the only data-size axis.
+The path-dependent sibling of ``woodelf_vs_shapiq_experiment``. Finds the n from which
+Woodelf (``WoodelfIQ``) is faster than shapiq's ``QuadratureTreeSHAP`` (``ShapiqApproach``).
+shapiq 1.9.0 never switches to Woodelf in this mode. There is no background set, so n is the
+only data-size axis.
 
-shapiq 1.9.0 never routes path-dependent explanations to Woodelf (``_should_use_woodelf``
-returns False outside interventional mode unless ``backend="woodelf"`` is forced).  This
-experiment measures whether, and from which ``n``, a path-dependent switch would pay.
+One n-sweep mission per (dataset, order, D): XGBoost with T = 100 and D = 4, 6, 9, 12. n runs
+from 1 to 30,000, in half-decades at D = 6 and in decades at the other depths. shapiq stops
+after ``SHAPIQ_TIME_BUDGET_S`` and is extrapolated linearly in n.
+``python -m benchmarks.woodelf_vs_shapiq_crossings`` prints the crossings.
 
-Versions: woodelf 0.5.4 and shapiq 1.9.0 (``pip install woodelf_explainer==0.5.4
-shapiq==1.9.0``; shapiq 1.9.0 needs Python >= 3.12).
-
-What is compared
-----------------
-========================================== ============================================== ==========================================
-Task                                       Woodelf (``WoodelfIQ``)                        shapiq (``ShapiqApproach``)
-========================================== ============================================== ==========================================
-Path-dependent SHAP (order 1)              ``ShapleyValues()``                            ``max_order=1, index="SV"``
-Path-dependent interactions (order 2)      ``GeneralShapleyInteractionValues(1, 2)``      ``max_order=2, index="SII"``
-Path-dependent interactions (order 3)      ``GeneralShapleyInteractionValues(1, 3)``      ``max_order=3, index="SII"``
-========================================== ============================================== ==========================================
-
-The values agree to 5.9e-07 (order 1) and 3.2e-08 (orders 2 and 3) on XGBoost, California
-Housing, ``D=4``, ``T=20``, ``n=3``.  shapiq runs ``QuadratureTreeSHAP`` (its path-dependent
-algorithm since 1.7.0), forced with ``backend="shapiq"``; its lazy explainer build and
-``explain_X``'s batch assembly are included.  Woodelf runs the calls shapiq's
-``backend="woodelf"`` makes.
-
-Calibration (December 2026, laptop, woodelf 0.5.4, shapiq 1.9.0, XGBoost ``T=100``)
------------------------------------------------------------------------------------
-In August 2026 shapiq's TreeSHAP-IQ cost 1.5-33 s per row at orders 2 and 3, so Woodelf won
-from ``n = 1``.  Quadrature costs milliseconds per row at every order, so every order now
-has a crossing in the thousands of rows or below:
-
-============ == =========================== ======================== =====================
-Dataset      D  shapiq per row, order 1/2/3  Woodelf, order 1 / 2 / 3  crossing n, order 1/2/3
-============ == =========================== ======================== =====================
-California   6  0.53 / 0.95 / 1.3 ms         0.8 / 1.2 / 2.2 s        ~1,500 / 1,200 / 1,700
-Fraud        6  0.44 / 2.9 / 15 ms           1.0 / 1.5 / 2.4 s        ~2,300 / 500 / 150
-Breast C.    6  0.12 / - / 0.22 ms           0.08 / - / 0.15 s        ~500 / - / 600
-California   12 13.5 / - / 31 ms             21 / - / 73 s            ~1,600 / - / 2,400
-Fraud        12 9.5 / - / - ms               17 / - / - s             ~1,700 / - / -
-============ == =========================== ======================== =====================
-
-Woodelf's cost is per leaf (Python work for every leaf of every tree), and so is shapiq's
-per-row cost, so the crossing ``n`` barely depends on the model's size: it is set by the
-depth, the order and the number of features.
-
-Sweeps
-------
-One **n-sweep mission** per (dataset, order, ``D``).  ``D = 6`` gets the half-decade grid
-``n = 1, 3, 10, ..., 30,000``; ``D = 4, 9, 12`` get the decade grid ``n = 1, 10, ..., 10,000``.
-California's ``n`` stops at 10,000 (20,640 rows); Breast Cancer runs ``D = 4, 6`` with ``n``
-up to its 569 rows, explaining every row in the last point, since its crossing sits near
-the dataset size.
-
-``python -m benchmarks.woodelf_vs_shapiq_crossings`` prints the interpolated crossing ``n``
-of every sweep.
-
-Cost control
-------------
-shapiq explains rows until ``SHAPIQ_TIME_BUDGET_S`` is spent and extrapolates linearly in
-``n`` (marked ``is_estimated``, still scored).  Estimated run time: about 1 h on a laptop
-(Colab High-RAM CPU: plan 1.5 h); Fraud at ``D = 12`` is a third of it.
-
-Results depend on the installed woodelf and shapiq.  After upgrading either, delete
+Needs ``woodelf_explainer==0.5.4`` and ``shapiq==1.9.0`` (Python 3.12+). About 1 h on a
+laptop. After upgrading either library, delete
 ``results/woodelf_vs_shapiq_path_dependent_experiment.json`` and
-``cache/method_results/woodelf_vs_shapiq_path_dependent_experiment/`` before running
-locally, or the old results are served from the cache.
+``cache/method_results/woodelf_vs_shapiq_path_dependent_experiment/``.
 
 Run from the project root::
 
     python -m benchmarks.woodelf_vs_shapiq_path_dependent_experiment
-
-    # only re-time one side
-    python -m benchmarks.woodelf_vs_shapiq_path_dependent_experiment --method shapiq
 """
 
 from __future__ import annotations

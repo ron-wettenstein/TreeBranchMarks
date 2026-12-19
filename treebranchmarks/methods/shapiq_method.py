@@ -16,25 +16,12 @@ Task                                         shapiq ``mode``    settings
 
 What is timed
 -------------
-shapiq's own algorithms, the way ``TreeExplainer.explain_X`` runs them:
+shapiq's own algorithms (``backend="shapiq"`` on 1.9.0), the way ``explain_X`` runs them:
 
-    build   = TreeExplainer(...) construction + the computation explainer it builds
-    per row = explain(x) + the row's share of assembling the InteractionValuesBatch
+    total = build + n × (explain(x) + the row's share of the InteractionValuesBatch)
 
-    total   = build + n × per row
-
-Three things changed in shapiq 1.9.0 and are handled here (older versions skip them):
-
-- **Backend switch.**  ``TreeExplainer(backend="auto")`` routes interventional inputs
-  with ``n × m >= 100_000`` to Woodelf.  This approach always passes
-  ``backend="shapiq"``: it measures shapiq's own algorithms, the other side of that switch.
-- **Lazy build.**  The computation explainer (``QuadratureTreeSHAP`` or
-  ``InterventionalTreeSHAPIQ``) is built on the first explanation.  It is built here
-  explicitly (``_init_explainers``) inside the build timing, so the one-off cost is counted
-  once and never multiplied by ``n`` in the extrapolation below.
-- **Batch output.**  ``explain_X`` returns an ``InteractionValuesBatch``, assembled from the
-  per-row results by a Python loop over rows and interactions.  That cost is linear in ``n``,
-  so it is timed on the first ``conversion_sample`` rows and charged per row.
+shapiq 1.9.0 builds its explainer on the first explanation. It is built here inside the
+build timing, so it is counted once and never multiplied by ``n``.
 
 Time budget
 -----------

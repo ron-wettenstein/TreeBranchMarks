@@ -1,25 +1,15 @@
 """
 Switch points of the Woodelf vs shapiq experiments.
 
-Reads ``results/woodelf_vs_shapiq_experiment.json`` (interventional) and
-``results/woodelf_vs_shapiq_path_dependent_experiment.json`` (path-dependent), whichever
-exist, and prints two tables:
-
-1. **Crossings** — for every n-sweep (mode, dataset, order, D, m), the ``n`` from which
-   Woodelf stays faster than shapiq.  It is interpolated in log-log between the last ``n``
-   shapiq wins and the next one; shapiq is linear in ``n`` and Woodelf close to flat, so the
-   interpolation is tight.  ``<= n`` means Woodelf already wins at the smallest ``n``,
-   ``> n`` that shapiq still wins at the largest.
-2. **Rules** — how a routing rule does on the measured cells.  For every cell the rule picks
-   one library; its slowdown is the picked time over the faster time.  Rows: shapiq 1.9.0's
-   rule (interventional ``n × m >= 100,000``, path-dependent never), and the best rule of
-   the form ``n × (m + m0) >= C`` (interventional) or ``n >= C`` (path-dependent), fitted to
-   minimise the geometric-mean slowdown, over all orders and per order.
+Reads the results of ``woodelf_vs_shapiq_experiment`` and
+``woodelf_vs_shapiq_path_dependent_experiment``. Prints, for every n-sweep, the n from which
+Woodelf stays faster (interpolated in log-log). Then scores shapiq 1.9.0's cut-off
+(``n * m >= 100,000``) on the measured cells and fits the best rule of the form
+``n * (m + m0) >= C``, or ``n >= C`` for path-dependent.
 
 Usage::
 
-    python -m benchmarks.woodelf_vs_shapiq_crossings            # reads results/
-    python -m benchmarks.woodelf_vs_shapiq_crossings some/dir   # or another results dir
+    python -m benchmarks.woodelf_vs_shapiq_crossings [results_dir]
 """
 
 from __future__ import annotations

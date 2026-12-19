@@ -1,93 +1,22 @@
 """
-Woodelf vs shapiq — interventional SHAP and interaction values.
+Woodelf vs shapiq: interventional SHAP and interaction values, orders 1-3.
 
-Goal
-----
-Find the **switch point**: the data size from which Woodelf is faster than shapiq's own
-algorithms.  shapiq >= 1.9.0 makes this choice itself — ``TreeExplainer(backend="auto")``
-hands interventional inputs with ``n × m >= 100_000`` to Woodelf — so the crossing measured
-here is what that cut-off should be.  Everything here is interventional (background); the
-path-dependent sibling is ``woodelf_vs_shapiq_path_dependent_experiment.py``.
+Finds the n from which Woodelf (``WoodelfIQ``) is faster than shapiq's own algorithms
+(``ShapiqApproach``). shapiq 1.9.0 switches to Woodelf when ``n * m >= 100,000``. The
+crossings measured here show what that cut-off should be.
 
-Versions: woodelf 0.5.4 and shapiq 1.9.0 (``pip install woodelf_explainer==0.5.4
-shapiq==1.9.0``; shapiq 1.9.0 needs Python >= 3.12).
+One n-sweep mission per (dataset, order, D, m): XGBoost with T = 100, D = 4, 6, 9, 12 and
+m = 10 to 10,000. n runs from 1 to 30,000, in half-decades at D = 6 and in decades at the
+other depths. shapiq stops after ``SHAPIQ_TIME_BUDGET_S`` and is extrapolated linearly in n.
+``python -m benchmarks.woodelf_vs_shapiq_crossings`` prints the crossings.
 
-What is compared
-----------------
-==================================== ============================================ ==========================================
-Task                                 Woodelf (``WoodelfIQ``)                      shapiq (``ShapiqApproach``)
-==================================== ============================================ ==========================================
-Background SHAP (order 1)            ``ShapleyValues()``                          ``max_order=1, index="SV"``
-Background interactions (order 2)    ``GeneralShapleyInteractionValues(1, 2)``    ``max_order=2, index="SII"``
-Background interactions (order 3)    ``GeneralShapleyInteractionValues(1, 3)``    ``max_order=3, index="SII"``
-==================================== ============================================ ==========================================
-
-The Woodelf side runs the metric and the two calls shapiq's own Woodelf backend makes
-(parse + ``hybrid_woodelf``), so its time is what shapiq pays after the switch (measured
-within noise of ``TreeExplainer(backend="woodelf")``).  The shapiq side forces
-``backend="shapiq"`` and includes the lazy explainer build and ``explain_X``'s batch
-assembly.  The values agree to 2.5e-08 (orders 1-3, XGBoost, California Housing, ``D=4``,
-``T=20``, ``n=2``, ``m=50``).
-
-Calibration (December 2026, laptop, woodelf 0.5.4, shapiq 1.9.0, XGBoost ``T=100``)
------------------------------------------------------------------------------------
-Both libraries changed shape since the August 2026 run.  shapiq's interventional
-per-row cost fell by two to three orders of magnitude (shapiq PR #590) and is now a fixed
-part plus a part linear in ``m``; Woodelf costs about the same at every ``n`` and ``m`` up
-to 1,000 and about twice that at 10,000.  Probes (``-`` = not probed):
-
-============ == ============================ ========================= ===============================
-Dataset      D  shapiq per row (order 1)     Woodelf, order 1 / 2 / 3  crossing n (order 1), m = 10 /
-                                                                       100 / 1,000 / 10,000
-============ == ============================ ========================= ===============================
-California   6  0.45 ms + 3.3 us × m         0.9 / 1.5 / 2.5 s         ~2,000 / 1,100 / 240 / 50
-Fraud        6  0.45 ms + 7-12 us × m        0.75 / 1.4 / 2.2 s        ~1,500 / 600 / 100 / 12
-California   12 4.7 ms + 15 us × m           21 / - / 66-80 s          ~4,000 / - / 1,200 / -
-Fraud        12 3.8 ms + 23 us × m           16 / - / 124-217 s        ~4,000 / - / 600 / -
-============ == ============================ ========================= ===============================
-
-So the crossing is no longer a curve of constant ``n × m``: at small ``m`` shapiq's fixed
-per-row cost decides it (``n`` in the thousands, whatever ``m`` is), at large ``m`` its
-``m``-linear part does (``n × m`` around 5e5), and depth moves it up.  shapiq's current
-cut-off (``n × m >= 1e5``) is too eager at large ``m`` and too late at small ``m``.
-
-Sweeps
-------
-One **n-sweep mission** per (dataset, order, ``D``, ``m``): ``n`` is the single free
-variable, so each mission reads as "at this ``m`` and depth, Woodelf leads from n = X".
-
-- ``D = 6`` (XGBoost's default depth) gets the half-decade grid
-  ``n = 1, 3, 10, ..., 30,000`` and pins the crossing curve down.
-- ``D = 4, 9, 12`` get the decade grid ``n = 1, 10, ..., 10,000`` and show how depth moves
-  it.  ``D = 12`` runs ``m = 10`` and ``1,000`` only: Woodelf's order-3 runs cost 1-3 min
-  there, and the two ``m`` values bracket the curve.
-- ``m = 10, 100, 1,000, 10,000``.  ``n + m`` never exceeds the dataset, so California's
-  ``n`` stops at 10,000, and Breast Cancer (569 rows) runs ``m = 10, 100, 250`` with
-  ``n`` up to 300 at ``D = 4, 6`` only (its trees stop growing at about depth 6).
-
-``python -m benchmarks.woodelf_vs_shapiq_crossings`` reads the results and prints the
-interpolated crossing ``n`` of every sweep, and how shapiq's cut-off and the best rule of
-the form ``n × (m + m0) >= C`` fare on the measured cells.
-
-Cost control
-------------
-shapiq explains rows one at a time until ``SHAPIQ_TIME_BUDGET_S`` is spent and then
-extrapolates linearly in ``n`` (marked ``is_estimated`` and still scored).  With per-row
-costs of 0.5-200 ms, 10 s is tens to thousands of rows, plenty for a stable estimate.
-Woodelf is uncapped.  Estimated run time: about 3 h on a laptop (Colab High-RAM CPU is
-slower, plan 4-5 h); Fraud at ``D = 12`` is a third of it.
-
-Results depend on the installed woodelf and shapiq.  After upgrading either, delete
-``results/woodelf_vs_shapiq_experiment.json`` and
-``cache/method_results/woodelf_vs_shapiq_experiment/`` before running locally, or the old
-results are served from the cache.
+Needs ``woodelf_explainer==0.5.4`` and ``shapiq==1.9.0`` (Python 3.12+). About 3 h on a
+laptop. After upgrading either library, delete ``results/woodelf_vs_shapiq_experiment.json``
+and ``cache/method_results/woodelf_vs_shapiq_experiment/``, or the old results are reused.
 
 Run from the project root::
 
     python -m benchmarks.woodelf_vs_shapiq_experiment
-
-    # only re-time one side
-    python -m benchmarks.woodelf_vs_shapiq_experiment --method shapiq
 """
 
 from __future__ import annotations
