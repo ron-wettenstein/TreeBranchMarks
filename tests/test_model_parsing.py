@@ -19,13 +19,15 @@ from treebranchmarks.methods.model_parsing import (
 )
 
 pytest.importorskip("treelite")
-pytest.importorskip("shapiq")
+shapiq = pytest.importorskip("shapiq")
 
 SEED = 0
 # Families shapiq can also parse, so the structural comparison has a reference to run against.
 COMPARABLE = ["xgboost", "lightgbm", "random_forest", "extra_trees"]
-# Families only reachable through treelite -> the coverage the bridge adds.
+# Families only reachable through treelite -> the coverage the bridge adds.  shapiq's own
+# converter refuses them up to 1.6.0 and parses them from 1.7.0.
 BRIDGE_ONLY = ["gradient_boosting", "hist_gradient_boosting"]
+_SHAPIQ_PARSES_BRIDGE_ONLY = tuple(int(p) for p in shapiq.__version__.split(".")[:2]) >= (1, 7)
 
 
 @pytest.fixture(scope="module")
@@ -84,12 +86,13 @@ def test_predictions_match_the_model(family, data):
 
 @pytest.mark.parametrize("family", BRIDGE_ONLY)
 def test_bridge_covers_models_shapiq_rejects(family, data):
-    """These are the families shapiq's native converter refuses; the bridge handles them."""
+    """These are the families shapiq's native converter refuses (up to 1.6.0); the bridge handles them."""
     X, y_reg, _ = data
     model = _fit(family, "regression", X, y_reg)
 
-    with pytest.raises(Exception):
-        ShapiqParser().parse(model, list(X.columns))
+    if not _SHAPIQ_PARSES_BRIDGE_ONLY:
+        with pytest.raises(Exception):
+            ShapiqParser().parse(model, list(X.columns))
 
     trees = TreeliteToShapiqParser().parse(model, list(X.columns))
     assert len(trees) > 0
