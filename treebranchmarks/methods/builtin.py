@@ -24,8 +24,8 @@ SHAPIQ = Method(
     name="shapiq",
     label="shapiq",
     description=(
-        "shapiq.TreeExplainer in interventional mode "
-        "(shapiq.tree.interventional.InterventionalTreeExplainer)."
+        "shapiq.TreeExplainer on shapiq's own algorithms (backend='shapiq' from shapiq 1.9.0): "
+        "InterventionalTreeSHAPIQ in interventional mode, QuadratureTreeSHAP in path-dependent mode."
     ),
 )
 

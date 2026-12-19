@@ -16,6 +16,15 @@ Sources
   small_dataset_experiment       — XGBoost D=3 T=10 (California Housing) + DecisionTree D=7 (Breast Cancer)
   intrusion_detection_experiment — HistGradientBoosting D=6, T=10 on Intrusion Detection
 
+Woodelf version
+---------------
+Set for woodelf 0.5.4. WoodelfHD runs out of memory once a path has 30 unique features, so
+fraud depths 20 and 25 now run and depth 30 and above crash. Woodelf runs every cell. ECAI
+and AAAI still crash above depth 10. The last full run took about 6.5 h. After a woodelf
+upgrade, delete ``results/base_woodelf_progress_experiment.json`` and
+``cache/method_results/base_woodelf_progress_experiment/woodelf*.json`` before running
+locally.
+
 Run from the project root:
     python -m benchmarks.base_woodelf_progress_experiment
 """

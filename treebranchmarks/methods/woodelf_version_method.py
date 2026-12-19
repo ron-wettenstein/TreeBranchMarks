@@ -12,12 +12,17 @@ subprocess startup and data serialization do not inflate the reported time.
 
 Depth limits are inferred automatically from the git ref:
 
-  Branch (non-tag)     → no limits
-  Tag >= 0.4.3         → no limits
+  Tag >= 0.5.3         → BG IV extrapolated from one tree when D > 15; no crashes
+  Branch (non-tag)     → BG IV extrapolated when D > 15, crashes at D >= 18
+  Tag 0.4.3 – 0.5.2   → BG IV extrapolated when D > 15, crashes at D >= 18
   Tag 0.4.1 – 0.4.2   → BG SHAP + BG IV limited; PD unlimited
   Tag 0.2.16 – 0.4.0  → BG SHAP + PD/BG IV limited; PD SHAP unlimited
   Tag 0.2.9 – 0.2.15  → all tasks limited at D=18/20 (PD) or D=15/18 (IV)
   Tag <= 0.2.8         → all tasks crash at D=11
+
+Other refs (older tags and branches) are also marked *not supported* on interventional
+cells with D >= 25 where n and m are both at least 10,000. Their sparse path grows faster
+than linearly there and would take hours per cell.
 
 Usage
 -----
@@ -79,14 +84,31 @@ def _parse_tag(ref: str) -> Optional[tuple[int, int, int]]:
     return (int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
 
 
+#: First tag with WoodelfHD v2, the 0.5.2 hybrid thresholds and valid-pairs sparse WOODELF.
+_FAST_DEEP_TREES_VERSION = (0, 5, 3)
+#: Older refs: interventional cells this deep, with this many explained AND background
+#: rows, are marked not supported (sparse cost follows the distinct patterns of both).
+_SLOW_SPARSE_MIN_DEPTH = 25
+_SLOW_SPARSE_MIN_ROWS = 10_000
+
+
+def _has_fast_deep_trees(ref: str) -> bool:
+    version = _parse_tag(ref)
+    return version is not None and version >= _FAST_DEEP_TREES_VERSION
+
+
 def _limits_for_ref(ref: str) -> _DepthLimits:
     """
     Return the depth limits that match the historical capabilities of this ref.
 
-    Branches (non-tags) and tags >= 0.4.3 have no limits.
-    Older tags progressively add limits as more depth ranges were unsupported.
+    Tags >= 0.5.3 only keep the one-tree shortcut for BG IV.  Branches (non-tags)
+    and tags 0.4.3–0.5.2 also crash BG IV at D >= 18.  Older tags progressively
+    add limits as more depth ranges were unsupported.
     """
     version = _parse_tag(ref)
+
+    if _has_fast_deep_trees(ref):
+        return _DepthLimits(bg_iv=(15, None))
 
     if version is None or version >= (0, 4, 3):
         return _DepthLimits(bg_iv=(15, 18))
@@ -214,18 +236,20 @@ class WoodelfVersionApproach(Approach):
 
         if (
             feature_perturbation == "interventional"
-            and D >= 20
+            and not _has_fast_deep_trees(self.ref)
+            and D >= _SLOW_SPARSE_MIN_DEPTH
             and X_background is not None
         ):
             n = len(X_explain)
             m = len(X_background)
-            if n * m > 10_000_000:
+            if min(n, m) >= _SLOW_SPARSE_MIN_ROWS:
                 return ApproachOutput(
                     elapsed_s=0.0,
                     not_supported=True,
                     estimation_description=(
-                        f"Can not use the sparse approach with n={n} and m={m}, "
-                        f"as the basic complexity is O(mn) which becomes too high here."
+                        f"Can not use the sparse approach of woodelf@{self.ref} with n={n} "
+                        f"and m={m}: it grows faster than linearly in n + m on trees this "
+                        f"deep, and would take hours."
                     ),
                 )
 

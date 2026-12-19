@@ -1,88 +1,26 @@
 """
-Woodelf vs shapiq — interventional SHAP and interaction values.
+Woodelf vs shapiq: interventional SHAP and interaction values, orders 1-3.
 
-Goal
-----
-Find the **turn-over point**: the data size at which Woodelf becomes the faster
-choice over ``shapiq.TreeExplainer``.  Everything here is interventional
-(background) — no path-dependent tasks.
+Finds the n from which Woodelf (``WoodelfIQ``) is faster than shapiq's own algorithms
+(``ShapiqApproach``). shapiq 1.9.0 switches to Woodelf when ``n * m >= 100,000``. The
+crossings measured here show what that cut-off should be.
 
-What is compared
-----------------
-==================================== ============================================ ==========================================
-Task                                 Woodelf                                      shapiq
-==================================== ============================================ ==========================================
-Background SHAP (order 1)            ``ShapleyValues()``                          ``max_order=1, index="SV"``
-Background interactions (order 2)    ``ShapleyInteractionValues()``               ``max_order=2, index="SII"``
-Background interactions (order 3)    ``GeneralShapleyInteractionValues(1, 3)``    ``max_order=3, index="SII"``
-==================================== ============================================ ==========================================
+One n-sweep mission per (dataset, order, D, m): XGBoost with T = 100, D = 4, 6, 9, 12 and
+m = 10 to 10,000. n runs from 1 to 30,000, in half-decades at D = 6 and in decades at the
+other depths. shapiq stops after ``SHAPIQ_TIME_BUDGET_S`` and is extrapolated linearly in n.
+``python -m benchmarks.woodelf_vs_shapiq_crossings`` prints the crossings.
 
-The two libraries were verified to compute the same numbers before this
-benchmark was written (XGBoost, California Housing, ``D=4``, ``T=20``,
-``n=2``, ``m=50``):
-
-- order 1 — ``max |diff| = 1.7e-08``
-- order 2 — ``max |diff| = 4.8e-09`` after undoing Woodelf's ``shap``-package
-  halving convention (Woodelf reports each pair twice at half value)
-- order 3 — ``max |diff| = 1.2e-09``
-
-Sweeps
-------
-The experiment is trimmed to the **crossing band** — cells where Woodelf wins by
-more than ~30× are not measured.  They cost shapiq a full time budget each and
-say nothing about where the threshold is.  ``_CROSSING_NM`` records the measured
-crossing per (dataset, order) and ``_INCLUDE_FACTOR`` how far past it to look.
-
-**n-sweep missions** — one per (dataset, order, m) at ``D = 6``, sweeping n
-across the crossing.  n is the single free variable, so each mission reads
-directly as "at this m, Woodelf takes the lead from n = X onward".
-
-**Depth missions** — ``D ∈ {4, 6, 9, 12}`` at ``m = 10`` and the n closest to
-that (dataset, order)'s crossing, so the sweep shows how depth *moves* the
-crossing rather than re-confirming a winner data size already decided.
-
-Datasets
---------
-============== ========= ========== =========================== ================
-Dataset        Rows      Features   n values                    m values
-============== ========= ========== =========================== ================
-California     20 640    8          1, 10, 100, 1 000, 10 000   1, 10, 100, 1 000
-Breast Cancer  569       30         1, 10, 100, 250             1, 10, 100, 250
-Fraud          590 540   397        1, 10, 100, 1 000, 10 000   1, 10, 100, 1 000
-============== ========= ========== =========================== ================
-
-Not every (n, m) pair from those lists runs — only those near the crossing.
-
-``m`` stops at 1 000: by ``m = 1 000`` shapiq already loses at ``n = 1`` on every
-dataset, so an ``m = 10 000`` column could only re-confirm a Woodelf win, at
-~107 s per cell — the most expensive cells in the whole experiment.
-
-Breast Cancer holds 569 rows, so the requested 1 000 / 10 000 points cannot be
-sampled without replacement.  Its values stop at 250 (``n + m = 500 ≤ 569``);
-asking for more would silently record ``n = 10 000`` for a 569-row run.  It
-contributes the "few rows, many features" corner instead.
-
-Cost control
-------------
-Interventional shapiq is ``O(n × m)`` and explains one row at a time, so cells
-past the crossing would run for hours.  :class:`ShapiqApproach` therefore
-explains rows until ``SHAPIQ_TIME_BUDGET_S`` is spent and then extrapolates
-linearly in ``n`` (marked ``is_estimated`` in the report, and still scored — an
-extrapolated time is real performance data).  Woodelf is left uncapped; it never
-needed a cap, the worst cell measured anywhere was 8.4 s (fraud,
-``n = m = 10 000``, order 3).
+Needs ``woodelf_explainer==0.5.4`` and ``shapiq==1.9.0`` (Python 3.12+). About 3 h on a
+laptop. After upgrading either library, delete ``results/woodelf_vs_shapiq_experiment.json``
+and ``cache/method_results/woodelf_vs_shapiq_experiment/``, or the old results are reused.
 
 Run from the project root::
 
     python -m benchmarks.woodelf_vs_shapiq_experiment
-
-    # only re-time one side
-    python -m benchmarks.woodelf_vs_shapiq_experiment --method shapiq
 """
 
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
 from treebranchmarks import Experiment
@@ -105,46 +43,16 @@ CACHE_ROOT  = Path("cache")
 RESULTS_DIR = Path("results")
 
 N_TREES = 100
-GRID_DEPTH = 6                      # depth used for the n-sweep missions
-DEPTH_VALUES = [4, 6, 9, 12]        # depth sweep
-DEPTH_SWEEP_M = 10                  # background size held fixed while D varies
+REFERENCE_DEPTH = 6                 # gets the dense n grid
+DEPTHS = [4, 6, 9, 12]
+#: m values at D = 12, where every Woodelf order-3 run costs minutes.
+M_VALUES_AT_DEPTH_12 = [10, 1_000]
 
-#: Measured location of the crossing, expressed as the product ``n × m`` at which
-#: shapiq and Woodelf cost the same (XGBoost, ``D=6``, ``T=100``).
-#:
-#: shapiq costs ``build(m) + n × per_row(m)`` with ``per_row`` very close to linear
-#: in ``m``, while Woodelf is near-flat over this whole range.  Setting the two
-#: equal makes the crossing a curve of constant ``n × m``, so one number per
-#: (dataset, order) pins it down.  Derived from the calibration probes:
-#:
-#:   - California  ``per_row ≈ 0.0095 × m`` s, Woodelf ≈ 2.5 s  → n × m ≈ 300
-#:   - Breast Cancer ``per_row ≈ 0.0055 × m`` s, Woodelf ≈ 0.3 s → n × m ≈ 60
-#:   - Fraud order 1/2 ``per_row ≈ 0.006 × m`` s, Woodelf ≈ 2.5 s → n × m ≈ 400
-#:   - Fraud order 3 ``per_row ≈ 0.00087 × m`` s, Woodelf ≈ 3.9 s → n × m ≈ 4500
-#:
-#: Fraud order 3 sits an order of magnitude higher because shapiq routes 397
-#: features past its dense-buffer limit onto the sparse kernel, which is much
-#: faster than its own order-2 path.
-_CROSSING_NM = {
-    ("california_housing", 1): 300,
-    ("california_housing", 2): 300,
-    ("california_housing", 3): 300,
-    ("breast_cancer", 1): 60,
-    ("breast_cancer", 2): 60,
-    ("breast_cancer", 3): 60,
-    ("fraud_detection", 1): 400,
-    ("fraud_detection", 2): 400,
-    ("fraud_detection", 3): 4500,
-}
-
-#: How far past the crossing a cell may sit and still be worth measuring.
-#: Beyond ~30× the crossing product Woodelf wins by more than an order of
-#: magnitude; confirming that costs shapiq a full time budget per cell and tells
-#: us nothing about where the threshold is, so those cells are dropped.
-_INCLUDE_FACTOR = 30
+HALF_DECADE_N = [1, 3, 10, 30, 100, 300, 1_000, 3_000, 10_000, 30_000]
+DECADE_N = [1, 10, 100, 1_000, 10_000]
 
 #: Wall-clock budget for shapiq's per-row loop before it extrapolates in n.
-SHAPIQ_TIME_BUDGET_S = 45.0
+SHAPIQ_TIME_BUDGET_S = 10.0
 #: Rows explained past the budget before extrapolating (cheap rows only — a row
 #: that costs more than the whole budget stops the loop on its own).
 SHAPIQ_MIN_INSTANCES = 3
@@ -173,49 +81,58 @@ _SHAPIQ = ShapiqApproach(
 # ---------------------------------------------------------------------------
 
 class _DatasetSpec:
-    """A dataset plus the sweep values that fit inside it."""
+    """A dataset plus the depths, m values and row budget its sweeps use."""
 
     def __init__(
         self,
         label: str,
         dataset,
         task_type: str,
-        n_values: list[int],
+        rows: int,
+        depths: list[int],
         m_values: list[int],
+        dense_n_at_every_depth: bool = False,
     ) -> None:
         self.label = label
         self.dataset = dataset
         self.task_type = task_type      # "classification" | "regression"
-        self.n_values = n_values
+        self.rows = rows
+        self.depths = depths
         self.m_values = m_values
+        self.dense_n_at_every_depth = dense_n_at_every_depth
 
     def wrapper(self) -> XGBoostWrapper:
         return XGBoostWrapper(task_type=self.task_type)
 
-    def crossing_nm(self, order: int) -> int:
-        return _CROSSING_NM[(self.label, order)]
+    def m_values_at(self, depth: int) -> list[int]:
+        if depth == 12:
+            return [m for m in self.m_values if m in M_VALUES_AT_DEPTH_12]
+        return self.m_values
+
+    def n_values(self, depth: int, m: int) -> list[int]:
+        """The n grid of one sweep, kept to n + m <= rows (sampling without replacement)."""
+        dense = depth == REFERENCE_DEPTH or self.dense_n_at_every_depth
+        grid = HALF_DECADE_N if dense else DECADE_N
+        return [n for n in grid if n + m <= self.rows]
 
 
 def _dataset_specs() -> list[_DatasetSpec]:
-    # m stops at 1 000: by m = 1 000 shapiq already loses at n = 1 on every
-    # dataset, so an m = 10 000 column could only re-confirm a Woodelf win — at
-    # ~107 s per cell, the most expensive cells in the whole experiment.
     return [
         _DatasetSpec(
             "california_housing", CaliforniaHousingDataset(), "regression",
-            n_values=[1, 10, 100, 1_000, 10_000],
-            m_values=[1, 10, 100, 1_000],
+            rows=20_640, depths=DEPTHS, m_values=[10, 100, 1_000, 10_000],
         ),
-        # 569 rows: n + m must stay within the dataset, so its values stop at 250.
+        # 569 rows: n + m must stay within the dataset.  XGBoost's trees stop growing at
+        # about depth 6 here, so deeper configs would only repeat D = 6.  Cheap enough
+        # for the dense n grid at both depths.
         _DatasetSpec(
             "breast_cancer", BreastCancerDataset(), "classification",
-            n_values=[1, 10, 100, 250],
-            m_values=[1, 10, 100, 250],
+            rows=569, depths=[4, 6], m_values=[10, 100, 250],
+            dense_n_at_every_depth=True,
         ),
         _DatasetSpec(
             "fraud_detection", FraudDetectionDataset(), "classification",
-            n_values=[1, 10, 100, 1_000, 10_000],
-            m_values=[1, 10, 100, 1_000],
+            rows=590_540, depths=DEPTHS, m_values=[10, 100, 1_000, 10_000],
         ),
     ]
 
@@ -252,90 +169,29 @@ def _task(task_type: TaskType) -> Task:
 # Mission builders
 # ---------------------------------------------------------------------------
 
-def _n_values_near_crossing(spec: _DatasetSpec, order: int, m: int) -> list[int]:
-    """
-    The n values worth measuring at this m: those at or below the crossing, plus
-    those up to ``_INCLUDE_FACTOR`` past it.
-
-    Cells further out are dropped — Woodelf wins them by more than an order of
-    magnitude, and each costs shapiq a full time budget to say so.
-    """
-    cap = spec.crossing_nm(order) * _INCLUDE_FACTOR
-    return [n for n in spec.n_values if n * m <= cap]
-
-
-def _crossing_n(spec: _DatasetSpec, order: int, m: int) -> int:
-    """The available n value sitting closest to the crossing at this m (log scale)."""
-    target = spec.crossing_nm(order) / m
-    return min(spec.n_values, key=lambda n: abs(math.log(n / target)))
-
-
 def _n_sweep_missions(spec: _DatasetSpec) -> list[Mission]:
-    """
-    One mission per (interaction order, m), sweeping n across the crossing.
-
-    n is the single free variable, which is both what ``Mission`` is designed
-    around and how the answer reads: "at this m, Woodelf takes the lead from
-    n = X onward".
-    """
-    wrapper = spec.wrapper()
-    model_wrappers = {_xgb_config(GRID_DEPTH): wrapper}
-
+    """One mission per (depth, interaction order, m), sweeping n across the crossing."""
     missions = []
-    for order, task_type in _ORDER_TASKS:
-        for m in spec.m_values:
-            n_values = _n_values_near_crossing(spec, order, m)
-            if len(n_values) < 2:
-                # A single point cannot show a crossing.
-                continue
-            missions.append(Mission(MissionConfig(
-                dataset=spec.dataset,
-                model_wrappers=model_wrappers,
-                tasks=[_task(task_type)],
-                n_values=n_values,
-                m_values=[m],
-                name=f"{spec.label} order-{order} sweep_n (m={m}, D={GRID_DEPTH})",
-                cache_root=CACHE_ROOT,
-            )))
-    return missions
-
-
-def _depth_missions(spec: _DatasetSpec) -> list[Mission]:
-    """
-    One mission per interaction order, sweeping D at a fixed (n, m).
-
-    The point is picked at each (dataset, order)'s own crossing rather than at a
-    shared (n, m), so the sweep shows how depth *moves* the crossing instead of
-    re-confirming a winner already decided by data size.
-    """
-    wrapper = spec.wrapper()
-    model_wrappers = {_xgb_config(d): wrapper for d in DEPTH_VALUES}
-
-    missions = []
-    for order, task_type in _ORDER_TASKS:
-        n = _crossing_n(spec, order, DEPTH_SWEEP_M)
-        missions.append(Mission(MissionConfig(
-            dataset=spec.dataset,
-            model_wrappers=model_wrappers,
-            tasks=[_task(task_type)],
-            n_values=[n],
-            m_values=[DEPTH_SWEEP_M],
-            name=(
-                f"{spec.label} order-{order} sweep_D "
-                f"(n={n}, m={DEPTH_SWEEP_M})"
-            ),
-            cache_root=CACHE_ROOT,
-        )))
+    for depth in spec.depths:
+        model_wrappers = {_xgb_config(depth): spec.wrapper()}
+        for order, task_type in _ORDER_TASKS:
+            for m in spec.m_values_at(depth):
+                missions.append(Mission(MissionConfig(
+                    dataset=spec.dataset,
+                    model_wrappers=model_wrappers,
+                    tasks=[_task(task_type)],
+                    n_values=spec.n_values(depth, m),
+                    m_values=[m],
+                    name=f"{spec.label} order-{order} sweep_n (m={m}, D={depth})",
+                    cache_root=CACHE_ROOT,
+                )))
     return missions
 
 
 def build_missions() -> list[Mission]:
     missions: list[Mission] = []
-    specs = _dataset_specs()
-    for spec in specs:
+    for spec in _dataset_specs():
         missions += _n_sweep_missions(spec)
-    for spec in specs:
-        missions += _depth_missions(spec)
     return missions
 
 

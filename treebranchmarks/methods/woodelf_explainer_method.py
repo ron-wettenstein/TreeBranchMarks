@@ -13,6 +13,9 @@ limits:
 - background_shap:              extrapolate when D > 18
 - background_shap_interactions: extrapolate when D > 15
 
+(each only when T > 1). Before woodelf 0.5.3 the deep background cells take hours, and
+``woodelf_version_method`` marks them not supported there.
+
 The GPU variant still goes through ``woodelf_for_high_depth`` (calc_metric only
 takes the hybrid path when ``GPU=False``), so it keeps the memory-crash depths.
 """

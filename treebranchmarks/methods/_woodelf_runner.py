@@ -51,7 +51,9 @@ def main() -> None:
             GPU=gpu,
         )
 
-    if tree_limit_depth is not None and D > tree_limit_depth:
+    # Extrapolating from one tree is only worth it when there is more than one tree;
+    # at T=1 the "extrapolated" run *is* the full run.
+    if tree_limit_depth is not None and D > tree_limit_depth and T > 1:
         t0 = time.perf_counter()
         if use_interactions:
             explainer.shap_interaction_values(

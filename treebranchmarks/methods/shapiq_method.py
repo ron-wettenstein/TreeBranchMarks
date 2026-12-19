@@ -14,38 +14,37 @@ Task                                         shapiq ``mode``    settings
 ``path_dependent_interactions_order_3``      pathdependent      ``max_order=3, index="SII"``
 ============================================ ================== =============================
 
-Timing model
-------------
-Both modes explain **one instance at a time** — ``explain_X`` is a plain Python
-loop over rows — so total cost is ``build_explainer + n × per_instance_cost``.
-Per-instance cost is stable across rows, which is what makes the budget below
-safe.  Interventional per-instance cost additionally scales with ``m``;
-path-dependent has no ``m`` at all.
+What is timed
+-------------
+shapiq's own algorithms (``backend="shapiq"`` on 1.9.0), the way ``explain_X`` runs them:
+
+    total = build + n × (explain(x) + the row's share of the InteractionValuesBatch)
+
+shapiq 1.9.0 builds its explainer on the first explanation. It is built here inside the
+build timing, so it is counted once and never multiplied by ``n``.
 
 Time budget
 -----------
-Interventional shapiq costs roughly ``O(n × m)``, and path-dependent order 2/3
-costs over a second per row even on an 8-feature model.  Either way the far end
-of an n-sweep would run for hours.  Rather than skipping such cells outright
-(which loses the data point the turn-over analysis needs) this approach explains
-rows one at a time until ``time_budget_s`` is spent, then extrapolates linearly
-in ``n``:
+Both modes explain **one instance at a time** — ``explain_X`` is a plain Python loop over
+rows — and the per-row cost is stable across rows.  Rather than running cells whose ``n``
+is far past the crossing to completion, this approach explains rows until
+``time_budget_s`` is spent, then extrapolates linearly in ``n``:
 
-    total = build_time + (loop_time / rows_done) × n
+    total = build + (loop_time / rows_done + batch_per_row) × n
 
-and marks the result ``is_estimated=True``.  Extrapolation is linear in the one
-dimension that really is linear; ``m`` is never extrapolated, since the full
-background set is always passed to the explainer.
+and marks the result ``is_estimated=True``.  Extrapolation is linear in the one dimension
+that really is linear; ``m`` is never extrapolated, since the full background set is always
+passed to the explainer.
 
-Worst-case cost of a single cell is therefore ``build_time + one instance``: one
-row must always be explained to have anything to extrapolate from, and a row that
-blows the whole budget on its own stops the loop immediately.  ``min_instances``
-only holds the loop open while rows are *cheap*, where a single sample would be
-noise.
+Worst-case cost of a single cell is therefore ``build + one instance``: one row must always
+be explained to have anything to extrapolate from, and a row that blows the whole budget on
+its own stops the loop immediately.  ``min_instances`` only holds the loop open while rows
+are *cheap*, where a single sample would be noise.
 """
 
 from __future__ import annotations
 
+import inspect
 import time
 from typing import Optional
 
@@ -63,14 +62,16 @@ class ShapiqApproach(Approach):
     name = "shapiq"
     method = SHAPIQ
     description = (
-        "shapiq.TreeExplainer. Explains one row at a time; runs are capped by a "
-        "wall-clock budget and extrapolated linearly in n."
+        "shapiq.TreeExplainer with backend='shapiq' (shapiq's own algorithms; the batch "
+        "assembly of explain_X is included). Explains one row at a time; runs are capped by "
+        "a wall-clock budget and extrapolated linearly in n."
     )
 
     def __init__(
         self,
         time_budget_s: float = 60.0,
         min_instances: int = 3,
+        conversion_sample: int = 256,
     ) -> None:
         """
         Parameters
@@ -83,13 +84,34 @@ class ShapiqApproach(Approach):
             so extrapolation never rests on a single noisy sample.  Ignored once a
             single row costs more than the whole budget — there, one sample is
             already decisive and a second would only double the bill.
+        conversion_sample : int
+            Number of explained rows kept to time the ``InteractionValuesBatch``
+            assembly of ``explain_X`` (shapiq >= 1.9.0).  Keeping every row would hold
+            thousands of interaction dicts in memory for nothing: the assembly is
+            linear in the number of rows.
         """
         self.time_budget_s = time_budget_s
         self.min_instances = max(1, min_instances)
+        self.conversion_sample = max(1, conversion_sample)
 
     # ------------------------------------------------------------------
-    # Private helper
+    # Private helpers
     # ------------------------------------------------------------------
+
+    @staticmethod
+    def _backend_kwargs(shapiq_module) -> dict:
+        """``backend="shapiq"`` where TreeExplainer has the switch (shapiq >= 1.9.0)."""
+        params = inspect.signature(shapiq_module.TreeExplainer.__init__).parameters
+        return {"backend": "shapiq"} if "backend" in params else {}
+
+    @staticmethod
+    def _batch_class():
+        """``InteractionValuesBatch`` (shapiq >= 1.9.0), or None where explain_X returns a list."""
+        try:
+            from shapiq.interaction_values import InteractionValuesBatch
+        except ImportError:
+            return None
+        return InteractionValuesBatch
 
     def _run(
         self,
@@ -127,17 +149,25 @@ class ShapiqApproach(Approach):
             max_order=max_order,
             index="SV" if max_order == 1 else "SII",
             class_index=class_index,
+            **self._backend_kwargs(shapiq),
         )
+        # shapiq >= 1.9.0 builds the computation explainer on the first explanation.
+        # Build it now, so the one-off cost lands in build_s and is never multiplied by n.
+        if not getattr(explainer, "_explainers_initialized", True):
+            explainer._init_explainers()
         build_s = time.perf_counter() - t0
 
+        batch_class = self._batch_class()
+        sample = []
         loop_s = 0.0
         done = 0
         for i in range(n):
             t1 = time.perf_counter()
-            explainer.explain(X_e[i])
-            per_instance = time.perf_counter() - t1
-            loop_s += per_instance
+            values = explainer.explain(X_e[i])
+            loop_s += time.perf_counter() - t1
             done += 1
+            if batch_class is not None and len(sample) < self.conversion_sample:
+                sample.append(values)
 
             # Stop once the budget is spent.  min_instances holds the loop open past
             # that point only while rows are cheap enough that a handful of them still
@@ -150,17 +180,25 @@ class ShapiqApproach(Approach):
             ):
                 break
 
-        if done == n:
-            return ApproachOutput(elapsed_s=build_s + loop_s)
+        # explain_X's batch assembly: linear in the number of rows, timed on the sample.
+        batch_per_row = 0.0
+        if sample:
+            t2 = time.perf_counter()
+            batch_class.from_interaction_values(sample)
+            batch_per_row = (time.perf_counter() - t2) / len(sample)
 
-        total = build_s + (loop_s / done) * n
+        if done == n:
+            return ApproachOutput(elapsed_s=build_s + loop_s + batch_per_row * n)
+
+        total = build_s + (loop_s / done + batch_per_row) * n
         return ApproachOutput(
             elapsed_s=total,
             is_estimated=True,
             estimation_description=(
                 f"explained {done} of {n} rows in {loop_s:.1f}s "
                 f"(budget {self.time_budget_s:.0f}s), extrapolated linearly in n; "
-                f"explainer build ({build_s:.1f}s) counted once"
+                f"explainer build ({build_s:.2f}s) counted once; "
+                f"batch assembly {batch_per_row * 1e3:.3f} ms/row"
             ),
         )
 
