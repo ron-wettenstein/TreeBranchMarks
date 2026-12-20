@@ -13,7 +13,7 @@ limits:
 - background_shap:              extrapolate when D > 18
 - background_shap_interactions: extrapolate when D > 15
 
-Past its limit a task is timed on one tree and multiplied by T. On trees deeper than 18
+Past its limit a task is timed on one tree and multiplied by T. On trees deeper than 25
 every task is also timed on fewer rows (``time_on_fewer_rows``, 10 minute budget), as single
 deep trees with a large n and m take hours. For Shapley values woodelf picks its algorithm by
 n, so a run on fewer rows can take another path than the full run. Before woodelf 0.5.3 the
@@ -49,7 +49,7 @@ class WoodelfApproach(Approach):
 
     _BG_SHAP_TREE_LIMIT_DEPTH  = 18   # background_shap: extrapolate when D > this
     _IV_TREE_LIMIT_DEPTH       = 15   # PD/BG interactions: extrapolate when D > this
-    _FEWER_ROWS_DEPTH          = 18   # deeper trees are timed on fewer rows (time_on_fewer_rows)
+    _FEWER_ROWS_DEPTH          = 25   # deeper trees are timed on fewer rows (time_on_fewer_rows)
     _ROWS_BUDGET_S             = 600  # the time budget of those runs
     # Memory-crash depths — None means "handled by the sparse path at any depth".
     _BG_SHAP_CRASH_DEPTH       = None

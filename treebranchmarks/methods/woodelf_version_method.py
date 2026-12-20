@@ -20,7 +20,7 @@ Depth limits are inferred automatically from the git ref:
   Tag 0.2.9 – 0.2.15  → all tasks limited at D=18/20 (PD) or D=15/18 (IV)
   Tag <= 0.2.8         → all tasks crash at D=11
 
-On trees deeper than 18 every task is also timed on fewer rows (``time_on_fewer_rows``,
+On trees deeper than 25 every task is also timed on fewer rows (``time_on_fewer_rows``,
 10 minute budget), one subprocess per run.
 
 Other refs (older tags and branches) are also marked *not supported* on interventional
@@ -170,7 +170,7 @@ class WoodelfVersionApproach(Approach):
     """
 
     method = WOODELF
-    _FEWER_ROWS_DEPTH = 18  # deeper trees are timed on fewer rows (time_on_fewer_rows)
+    _FEWER_ROWS_DEPTH = 25  # deeper trees are timed on fewer rows (time_on_fewer_rows)
     _ROWS_BUDGET_S = 600    # the time budget of those runs
 
     def __init__(
