@@ -203,10 +203,12 @@ class Task:
                 print(f"  [approach:{approach.name}] RUNTIME ERROR: {result.error}")
             elif result.memory_crash:
                 print(f"  [approach:{approach.name}] MEMORY CRASH")
+            elif result.not_supported:
+                print(f"  [approach:{approach.name}] NOT SUPPORTED {result.estimation_description}")
             elif result.is_estimated:
                 print(
                     f"  [approach:{approach.name}] "
-                    f"ESTIMATED={result.running_time:.3f}s"
+                    f"ESTIMATED={result.running_time:.3f}s ({result.estimation_description})"
                 )
             else:
                 std_part = f" ± {result.std_time_s:.3f}s" if self.n_repeats > 1 else ""
@@ -250,6 +252,7 @@ class Task:
                     error=None,
                     method=method_name,
                     not_supported=True,
+                    estimation_description=first.estimation_description,
                 )
             if first.memory_crash:
                 return ApproachResult(
