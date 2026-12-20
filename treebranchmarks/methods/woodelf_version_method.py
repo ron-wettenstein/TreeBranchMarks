@@ -225,11 +225,13 @@ def time_in_runner(
     return ApproachOutput(elapsed_s=out.elapsed_s, is_estimated=True, estimation_description="; ".join(notes))
 
 
-def _call_runner(args: dict, env: Optional[dict], timeout_s: Optional[float], label: str) -> Optional[dict]:
-    """Run ``_woodelf_runner.py`` once and return its result, or None when it is stopped after timeout_s."""
+def _call_runner(
+    args: dict, env: Optional[dict], timeout_s: Optional[float], label: str, runner: Path = _RUNNER,
+) -> Optional[dict]:
+    """Run a runner script once and return its result, or None when it is stopped after timeout_s."""
     try:
         proc = subprocess.run(
-            [sys.executable, str(_RUNNER)],
+            [sys.executable, str(runner)],
             input=json.dumps(args),
             capture_output=True,
             text=True,
@@ -239,7 +241,7 @@ def _call_runner(args: dict, env: Optional[dict], timeout_s: Optional[float], la
     except subprocess.TimeoutExpired:
         return None
     if proc.returncode != 0:
-        raise RuntimeError(f"woodelf runner failed ({label}):\n{proc.stderr[-2000:]}")
+        raise RuntimeError(f"{runner.name} failed ({label}):\n{proc.stderr[-2000:]}")
 
     _PREFIX = "TREEBRANCHMARKS_RESULT:"
     result_line = next(
@@ -248,7 +250,7 @@ def _call_runner(args: dict, env: Optional[dict], timeout_s: Optional[float], la
     )
     if result_line is None:
         raise RuntimeError(
-            f"woodelf runner produced no result line ({label}).\n"
+            f"{runner.name} produced no result line ({label}).\n"
             f"stdout: {proc.stdout!r}\n"
             f"stderr: {proc.stderr[-2000:]}"
         )

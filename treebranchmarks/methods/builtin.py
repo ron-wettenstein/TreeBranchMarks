@@ -20,6 +20,15 @@ WOODELF = Method(
     description="Woodelf TreeExplainer implementation.",
 )
 
+SHAP_EXPERIMENTAL = Method(
+    name="shap_experimental",
+    label="SHAP experimental",
+    description=(
+        "shap.TreeExplainer(enable_experimental=True) from a git ref of shap: Quadrature-TreeSHAP "
+        "in path-dependent mode, the decision-pattern algorithm in interventional mode."
+    ),
+)
+
 SHAPIQ = Method(
     name="shapiq",
     label="shapiq",
