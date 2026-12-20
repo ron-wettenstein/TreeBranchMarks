@@ -12,6 +12,7 @@ Tasks that the approach does not support return ApproachOutput(not_supported=Tru
 
 from __future__ import annotations
 
+import time
 from abc import ABC
 from dataclasses import dataclass
 from typing import Callable, Optional
@@ -38,40 +39,57 @@ class ApproachOutput:
 
 
 def time_on_fewer_rows(
-    time_rows: Callable[[int], float], n: int, budget_s: float, first_rows: int = 10,
+    time_rows: Callable[[int, float], Optional[float]], n: int, budget_s: float, first_rows: int = 10,
 ) -> ApproachOutput:
     """
-    Time a run on n explained rows in about budget_s seconds.
+    Time a run on n explained rows in at most budget_s seconds.
 
-    ``time_rows(k)`` returns the seconds the approach takes on the first k rows. It is called
-    on 10, 100, 1,000, ... rows while the line through the last two runs predicts that the
-    next run fits in what is left of the budget. Reaching n gives the exact time. Otherwise
-    the time is read off that line at n, so the cost that does not grow with the rows (the
-    model and the background) is counted once.
+    ``time_rows(k, timeout_s)`` returns the seconds the approach takes on the first k rows, or
+    None when it stopped the run after timeout_s. It is called on 10, 100, 1,000, ... rows while
+    the line through the last two runs predicts that the next run fits in what is left of the
+    budget, and the run still going when the budget runs out is stopped. Reaching n gives the
+    exact time. Otherwise the time is read off that line at n, so the cost that does not grow
+    with the rows (the model and the background) is counted once. A stopped run counts as a run
+    that took the time it was given. With fewer than two runs the output is not supported.
     """
     def on_line(rows: int) -> float:
         (rows_1, seconds_1), (rows_2, seconds_2) = runs[-2:]
         return seconds_2 + max(0.0, (seconds_2 - seconds_1) / (rows_2 - rows_1)) * (rows - rows_2)
 
+    start = time.perf_counter()
     runs: list[tuple[int, float]] = []
-    spent = 0.0
+    stopped: Optional[int] = None
     rows = min(n, first_rows)
     while True:
-        seconds = time_rows(rows)
-        spent += seconds
+        timeout_s = budget_s - (time.perf_counter() - start)
+        seconds = time_rows(rows, timeout_s) if timeout_s > 0 else None
+        if seconds is None:
+            stopped = rows
+            if runs and timeout_s > runs[-1][1]:
+                runs.append((rows, timeout_s))
+            break
         runs.append((rows, seconds))
         if rows == n:
             return ApproachOutput(elapsed_s=seconds)
         next_rows = min(n, 10 * rows)
-        if len(runs) > 1 and spent + on_line(next_rows) > budget_s:
+        if len(runs) > 1 and time.perf_counter() - start + on_line(next_rows) > budget_s:
             break
         rows = next_rows
+
+    finished = [r for r, _ in runs if r != stopped]
+    done = [f"ran {', '.join(f'{r:,}' for r in finished)} of {n:,} rows"] if finished else []
+    if stopped is not None:
+        done.append(f"stopped the {stopped:,}-row run at the {budget_s / 60:.3g} min budget")
+    if len(runs) < 2:
+        return ApproachOutput(
+            elapsed_s=0.0,
+            not_supported=True,
+            estimation_description=f"{' and '.join(done)}, too few runs to extrapolate",
+        )
     return ApproachOutput(
         elapsed_s=on_line(n),
         is_estimated=True,
-        estimation_description=(
-            f"ran {', '.join(f'{r:,}' for r, _ in runs)} of {n:,} rows, extrapolated linearly in n"
-        ),
+        estimation_description=f"{' and '.join(done)}, extrapolated linearly in n",
     )
 
 

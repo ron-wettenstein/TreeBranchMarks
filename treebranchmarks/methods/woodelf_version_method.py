@@ -20,8 +20,8 @@ Depth limits are inferred automatically from the git ref:
   Tag 0.2.9 – 0.2.15  → all tasks limited at D=18/20 (PD) or D=15/18 (IV)
   Tag <= 0.2.8         → all tasks crash at D=11
 
-On trees deeper than 25 every task is also timed on fewer rows (``time_on_fewer_rows``,
-10 minute budget), one subprocess per run.
+On trees deeper than 25 every task is also timed on fewer rows (``time_on_fewer_rows``), one
+subprocess per run, and a cell takes at most 20 minutes: the run still going then is stopped.
 
 Other refs (older tags and branches) are also marked *not supported* on interventional
 cells with D >= 25 where n and m are both at least 10,000. Their sparse path grows faster
@@ -150,6 +150,112 @@ def _limits_for_ref(ref: str) -> _DepthLimits:
 
 
 # ---------------------------------------------------------------------------
+# Subprocess runner
+# ---------------------------------------------------------------------------
+
+def time_in_runner(
+    trained_model: TrainedModel,
+    X_explain: pd.DataFrame,
+    X_background: Optional[pd.DataFrame],
+    tree_limit_depth: Optional[int],
+    feature_perturbation: str,
+    use_interactions: bool,
+    gpu: bool = False,
+    env: Optional[dict] = None,
+    label: str = "woodelf",
+    budget_s: Optional[float] = None,
+) -> ApproachOutput:
+    """
+    Time WoodelfExplainer in ``_woodelf_runner.py`` subprocesses, with the woodelf that env puts
+    first on the path (the installed one when env is None). With budget_s it is timed on fewer
+    rows (``time_on_fewer_rows``), and the run still going when the budget runs out is stopped.
+    """
+    D, T = trained_model.params.D, trained_model.params.T
+    with tempfile.TemporaryDirectory() as _tmp:
+        tmp = Path(_tmp)
+
+        model_path = tmp / "model.pkl"
+        with open(model_path, "wb") as f:
+            pickle.dump(trained_model.raw_model, f)
+
+        x_explain_path = tmp / "x_explain.pkl"
+
+        x_bg_path: Optional[Path] = None
+        if X_background is not None:
+            x_bg_path = tmp / "x_background.pkl"
+            X_background.to_pickle(x_bg_path)
+
+        args = {
+            "model_pickle_path": str(model_path),
+            "x_explain_path": str(x_explain_path),
+            "x_background_path": str(x_bg_path) if x_bg_path else None,
+            "D": D,
+            "T": T,
+            "tree_limit_depth": tree_limit_depth,
+            "feature_perturbation": feature_perturbation,
+            "use_interactions": use_interactions,
+            "gpu": gpu,
+        }
+        runs: list[dict] = []
+
+        def time_rows(rows: int, timeout_s: Optional[float] = None) -> Optional[float]:
+            X_explain.iloc[:rows].to_pickle(x_explain_path)
+            result = _call_runner(args, env, timeout_s, label)
+            if result is None:
+                return None
+            runs.append(result)
+            return result["elapsed_s"]
+
+        if budget_s is None:
+            out = ApproachOutput(elapsed_s=time_rows(len(X_explain)))
+        else:
+            out = time_on_fewer_rows(time_rows, len(X_explain), budget_s)
+
+    if out.not_supported:
+        return out
+    # The runner marks a run estimated when it timed one tree and multiplied by T.
+    notes = (
+        [f"D={D} > {tree_limit_depth}: ran with tree_limit=1, extrapolated ×{T} trees"]
+        if runs[-1].get("is_estimated") else []
+    )
+    if out.is_estimated:
+        notes.append(out.estimation_description)
+    if not notes:
+        return out
+    return ApproachOutput(elapsed_s=out.elapsed_s, is_estimated=True, estimation_description="; ".join(notes))
+
+
+def _call_runner(args: dict, env: Optional[dict], timeout_s: Optional[float], label: str) -> Optional[dict]:
+    """Run ``_woodelf_runner.py`` once and return its result, or None when it is stopped after timeout_s."""
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(_RUNNER)],
+            input=json.dumps(args),
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=timeout_s,
+        )
+    except subprocess.TimeoutExpired:
+        return None
+    if proc.returncode != 0:
+        raise RuntimeError(f"woodelf runner failed ({label}):\n{proc.stderr[-2000:]}")
+
+    _PREFIX = "TREEBRANCHMARKS_RESULT:"
+    result_line = next(
+        (ln[len(_PREFIX):] for ln in proc.stdout.splitlines() if ln.startswith(_PREFIX)),
+        None,
+    )
+    if result_line is None:
+        raise RuntimeError(
+            f"woodelf runner produced no result line ({label}).\n"
+            f"stdout: {proc.stdout!r}\n"
+            f"stderr: {proc.stderr[-2000:]}"
+        )
+    return json.loads(result_line)
+
+
+# ---------------------------------------------------------------------------
 # Approach
 # ---------------------------------------------------------------------------
 
@@ -171,7 +277,7 @@ class WoodelfVersionApproach(Approach):
 
     method = WOODELF
     _FEWER_ROWS_DEPTH = 25  # deeper trees are timed on fewer rows (time_on_fewer_rows)
-    _ROWS_BUDGET_S = 600    # the time budget of those runs
+    _ROWS_BUDGET_S = 1200   # the time budget of those runs, stopped when it runs out
 
     def __init__(
         self,
@@ -261,81 +367,11 @@ class WoodelfVersionApproach(Approach):
         install_dir = self._ensure_install()
         env = os.environ.copy()
         env["PYTHONPATH"] = str(install_dir) + os.pathsep + env.get("PYTHONPATH", "")
-
-        with tempfile.TemporaryDirectory() as _tmp:
-            tmp = Path(_tmp)
-
-            model_path = tmp / "model.pkl"
-            with open(model_path, "wb") as f:
-                pickle.dump(trained_model.raw_model, f)
-
-            x_explain_path = tmp / "x_explain.pkl"
-
-            x_bg_path: Optional[Path] = None
-            if X_background is not None:
-                x_bg_path = tmp / "x_background.pkl"
-                X_background.to_pickle(x_bg_path)
-
-            args = {
-                "model_pickle_path": str(model_path),
-                "x_explain_path": str(x_explain_path),
-                "x_background_path": str(x_bg_path) if x_bg_path else None,
-                "D": D,
-                "T": T,
-                "tree_limit_depth": tree_limit_depth,
-                "feature_perturbation": feature_perturbation,
-                "use_interactions": use_interactions,
-                "gpu": self.GPU,
-            }
-            runs: list[dict] = []
-
-            def time_rows(rows: int) -> float:
-                X_explain.iloc[:rows].to_pickle(x_explain_path)
-                runs.append(self._call_runner(args, env))
-                return runs[-1]["elapsed_s"]
-
-            if D > self._FEWER_ROWS_DEPTH:
-                out = time_on_fewer_rows(time_rows, len(X_explain), self._ROWS_BUDGET_S)
-            else:
-                out = ApproachOutput(elapsed_s=time_rows(len(X_explain)))
-
-        # The runner marks a run estimated when it timed one tree and multiplied by T.
-        notes = (
-            [f"D={D} > {tree_limit_depth}: ran with tree_limit=1, extrapolated ×{T} trees"]
-            if runs[-1].get("is_estimated") else []
+        return time_in_runner(
+            trained_model, X_explain, X_background, tree_limit_depth, feature_perturbation,
+            use_interactions, self.GPU, env, label=self.name,
+            budget_s=self._ROWS_BUDGET_S if D > self._FEWER_ROWS_DEPTH else None,
         )
-        if out.is_estimated:
-            notes.append(f"D={D} > {self._FEWER_ROWS_DEPTH}: {out.estimation_description}")
-        if not notes:
-            return out
-        return ApproachOutput(elapsed_s=out.elapsed_s, is_estimated=True, estimation_description="; ".join(notes))
-
-    def _call_runner(self, args: dict, env: dict) -> dict:
-        """Run ``_woodelf_runner.py`` once and return its result."""
-        proc = subprocess.run(
-            [sys.executable, str(_RUNNER)],
-            input=json.dumps(args),
-            capture_output=True,
-            text=True,
-            env=env,
-        )
-        if proc.returncode != 0:
-            raise RuntimeError(
-                f"woodelf runner failed (ref='{self.ref}'):\n{proc.stderr[-2000:]}"
-            )
-
-        _PREFIX = "TREEBRANCHMARKS_RESULT:"
-        result_line = next(
-            (ln[len(_PREFIX):] for ln in proc.stdout.splitlines() if ln.startswith(_PREFIX)),
-            None,
-        )
-        if result_line is None:
-            raise RuntimeError(
-                f"woodelf runner produced no result line (ref='{self.ref}').\n"
-                f"stdout: {proc.stdout!r}\n"
-                f"stderr: {proc.stderr[-2000:]}"
-            )
-        return json.loads(result_line)
 
     # ------------------------------------------------------------------
     # Task methods — each unpacks its per-task limits from self._limits
