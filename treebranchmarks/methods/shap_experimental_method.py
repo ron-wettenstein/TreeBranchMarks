@@ -7,10 +7,10 @@ directory first on PYTHONPATH, so it can be compared with the installed shap rel
 
 Path-dependent tasks skip the XGBoost / LightGBM native SHAP that TreeExplainer calls by
 default and run shap's own C++ code (Quadrature-TreeSHAP). Background SHAP gets every
-background row. A tree with more than 16 features on a path still takes shap's pairwise
-traversal, whose time grows with n x m, so then it runs on 100 background rows and is scaled
-by m / 100, as in SHAPApproach. Every cell is timed on fewer rows (``time_on_fewer_rows``)
-within 20 minutes.
+background row. Above depth 16 (more than 16 features on a path) shap takes its pairwise
+traversal, whose time grows with n x m. Then the time is estimated as in SHAPApproach: it
+runs on at most 10,000 rows and 100 background rows and is scaled by n / 10,000 and m / 100.
+Every cell is timed on fewer rows (``time_on_fewer_rows``) within 20 minutes.
 """
 
 from __future__ import annotations
@@ -70,8 +70,9 @@ class ShapExperimentalApproach(Approach):
     """
 
     method = SHAP_EXPERIMENTAL
-    _ROWS_BUDGET_S = 1200       # every cell is timed on fewer rows within this budget
-    _TRAVERSAL_BACKGROUND = 100  # background rows of the pairwise traversal, scaled by m / 100
+    _ROWS_BUDGET_S = 1200         # every cell is timed on fewer rows within this budget
+    _TRAVERSAL_ROWS = 10_000      # rows of the pairwise traversal, scaled by n / 10,000
+    _TRAVERSAL_BACKGROUND = 100   # background rows of the pairwise traversal, scaled by m / 100
 
     def __init__(self, ref: str = "main", repo: str = _SHAP_REPO, cache_root: Path = Path("cache")) -> None:
         self.ref = ref
@@ -114,14 +115,19 @@ class ShapExperimentalApproach(Approach):
         feature_perturbation: str,
         use_interactions: bool,
     ) -> ApproachOutput:
+        n = len(X_explain)
         m = 0 if X_background is None else len(X_background)
-        m_scale = 1.0
+        n_run, m_run = n, m
         if feature_perturbation == "interventional":
             if X_background is None:
                 raise ValueError("ShapExperimentalApproach.background_shap requires X_background.")
-            if m > self._TRAVERSAL_BACKGROUND and not _uses_patterns(trained_model):
-                X_background = X_background.sample(self._TRAVERSAL_BACKGROUND, random_state=42)
-                m_scale = m / self._TRAVERSAL_BACKGROUND
+            if not _uses_patterns(trained_model):
+                # The pairwise traversal takes time n x m: estimate it from fewer rows
+                n_run = min(n, self._TRAVERSAL_ROWS)
+                if m > self._TRAVERSAL_BACKGROUND:
+                    X_background = X_background.sample(self._TRAVERSAL_BACKGROUND, random_state=42)
+                    m_run = self._TRAVERSAL_BACKGROUND
+        scale = (n / n_run) * (m / m_run if m else 1.0)
 
         env = os.environ.copy()
         env["PYTHONPATH"] = str(self._ensure_install()) + os.pathsep + env.get("PYTHONPATH", "")
@@ -149,18 +155,18 @@ class ShapExperimentalApproach(Approach):
                 result = _call_runner(args, env, timeout_s, self.name, runner=_RUNNER)
                 return None if result is None else result["elapsed_s"]
 
-            out = time_on_fewer_rows(time_rows, len(X_explain), self._ROWS_BUDGET_S)
+            out = time_on_fewer_rows(time_rows, n_run, self._ROWS_BUDGET_S)
 
-        if out.not_supported or m_scale == 1.0:
+        if out.not_supported or scale == 1.0:
             return out
         notes = [
-            f"more than {_PATTERN_FEATURES} features on a path (pairwise traversal): ran with "
-            f"{self._TRAVERSAL_BACKGROUND} background rows, extrapolated ×{m_scale:.1f} to m={m}"
+            f"more than {_PATTERN_FEATURES} features on a path (pairwise traversal, time n x m): ran with "
+            f"n={n_run:,}, m={m_run:,}, extrapolated ×{scale:,.1f} to n={n:,}, m={m:,}"
         ]
         if out.is_estimated:
             notes.append(out.estimation_description)
         return ApproachOutput(
-            elapsed_s=out.elapsed_s * m_scale, is_estimated=True, estimation_description="; ".join(notes),
+            elapsed_s=out.elapsed_s * scale, is_estimated=True, estimation_description="; ".join(notes),
         )
 
     def path_dependent_shap(self, trained_model, X_explain, X_background) -> ApproachOutput:
