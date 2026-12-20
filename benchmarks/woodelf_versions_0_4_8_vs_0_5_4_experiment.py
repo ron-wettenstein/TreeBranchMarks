@@ -3,8 +3,8 @@ Woodelf versions experiment: 0.4.8 vs 0.5.4.
 
 The ``woodelf_versions_experiment`` suite (the base_woodelf_progress_experiment missions)
 with SHAP, woodelf v0.4.8 and woodelf v0.5.4. Each version is installed from its git tag
-into ``cache/woodelf_versions/{tag}/`` and timed in a subprocess. v0.5.4 runs every cell; its
-BG IV cells on the single deep fraud trees are timed on fewer rows and extrapolated.
+into ``cache/woodelf_versions/{tag}/`` and timed in a subprocess. v0.5.4 runs every cell. On
+the deep fraud trees (D > 18) both versions are timed on fewer rows and extrapolated.
 v0.4.8 keeps its BG IV memory crash at D >= 18 and skips the Background SHAP cells at
 D >= 25 with large n and m, which would take hours (see ``woodelf_version_method``).
 About 5-7 h.

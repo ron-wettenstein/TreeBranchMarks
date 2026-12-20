@@ -20,8 +20,8 @@ Depth limits are inferred automatically from the git ref:
   Tag 0.2.9 – 0.2.15  → all tasks limited at D=18/20 (PD) or D=15/18 (IV)
   Tag <= 0.2.8         → all tasks crash at D=11
 
-Past its limit, the one tree of an interaction task is also timed on fewer rows
-(``time_on_fewer_rows``, 10 minute budget), one subprocess per run.
+On trees deeper than 18 every task is also timed on fewer rows (``time_on_fewer_rows``,
+10 minute budget), one subprocess per run.
 
 Other refs (older tags and branches) are also marked *not supported* on interventional
 cells with D >= 25 where n and m are both at least 10,000. Their sparse path grows faster
@@ -170,7 +170,8 @@ class WoodelfVersionApproach(Approach):
     """
 
     method = WOODELF
-    _ROWS_BUDGET_S = 600  # past the limit, interactions are timed on fewer rows in this budget
+    _FEWER_ROWS_DEPTH = 18  # deeper trees are timed on fewer rows (time_on_fewer_rows)
+    _ROWS_BUDGET_S = 600    # the time budget of those runs
 
     def __init__(
         self,
@@ -293,22 +294,21 @@ class WoodelfVersionApproach(Approach):
                 runs.append(self._call_runner(args, env))
                 return runs[-1]["elapsed_s"]
 
-            if use_interactions and tree_limit_depth is not None and D > tree_limit_depth:
+            if D > self._FEWER_ROWS_DEPTH:
                 out = time_on_fewer_rows(time_rows, len(X_explain), self._ROWS_BUDGET_S)
             else:
                 out = ApproachOutput(elapsed_s=time_rows(len(X_explain)))
 
         # The runner marks a run estimated when it timed one tree and multiplied by T.
-        notes = [f"ran with tree_limit=1, extrapolated ×{T} trees"] if runs[-1].get("is_estimated") else []
+        notes = (
+            [f"D={D} > {tree_limit_depth}: ran with tree_limit=1, extrapolated ×{T} trees"]
+            if runs[-1].get("is_estimated") else []
+        )
         if out.is_estimated:
-            notes.append(out.estimation_description)
+            notes.append(f"D={D} > {self._FEWER_ROWS_DEPTH}: {out.estimation_description}")
         if not notes:
             return out
-        return ApproachOutput(
-            elapsed_s=out.elapsed_s,
-            is_estimated=True,
-            estimation_description=f"D={D} > {tree_limit_depth}: " + "; ".join(notes),
-        )
+        return ApproachOutput(elapsed_s=out.elapsed_s, is_estimated=True, estimation_description="; ".join(notes))
 
     def _call_runner(self, args: dict, env: dict) -> dict:
         """Run ``_woodelf_runner.py`` once and return its result."""

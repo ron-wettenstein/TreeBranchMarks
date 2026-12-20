@@ -13,10 +13,11 @@ limits:
 - background_shap:              extrapolate when D > 18
 - background_shap_interactions: extrapolate when D > 15
 
-Past its limit a task is timed on one tree and multiplied by T. Interactions are also timed
-on fewer rows of that tree (``time_on_fewer_rows``, 10 minute budget): on single deep trees
-with m = 400,000 the sparse path takes hours. Before woodelf 0.5.3 the deep background cells
-take hours, and ``woodelf_version_method`` marks them not supported there.
+Past its limit a task is timed on one tree and multiplied by T. On trees deeper than 18
+every task is also timed on fewer rows (``time_on_fewer_rows``, 10 minute budget), as single
+deep trees with a large n and m take hours. For Shapley values woodelf picks its algorithm by
+n, so a run on fewer rows can take another path than the full run. Before woodelf 0.5.3 the
+deep background cells take hours, and ``woodelf_version_method`` marks them not supported there.
 
 The GPU variant still goes through ``woodelf_for_high_depth`` (calc_metric only
 takes the hybrid path when ``GPU=False``), so it keeps the memory-crash depths.
@@ -48,7 +49,8 @@ class WoodelfApproach(Approach):
 
     _BG_SHAP_TREE_LIMIT_DEPTH  = 18   # background_shap: extrapolate when D > this
     _IV_TREE_LIMIT_DEPTH       = 15   # PD/BG interactions: extrapolate when D > this
-    _ROWS_BUDGET_S             = 600  # past the limit, interactions are timed on fewer rows in this budget
+    _FEWER_ROWS_DEPTH          = 18   # deeper trees are timed on fewer rows (time_on_fewer_rows)
+    _ROWS_BUDGET_S             = 600  # the time budget of those runs
     # Memory-crash depths — None means "handled by the sparse path at any depth".
     _BG_SHAP_CRASH_DEPTH       = None
     _IV_CRASH_DEPTH            = None
@@ -89,8 +91,12 @@ class WoodelfApproach(Approach):
                 GPU=self.GPU,
             )
 
-        def time_rows(rows: int, tree_limit: Optional[int] = None) -> float:
+        # Past the task's depth limit: one tree, multiplied by T (at T=1 that is the full run).
+        one_tree = tree_limit_depth is not None and D > tree_limit_depth and T > 1
+
+        def time_rows(rows: int) -> float:
             X = X_explain if rows == len(X_explain) else X_explain.iloc[:rows]
+            tree_limit = 1 if one_tree else None
             t0 = time.perf_counter()
             if use_interactions:
                 explainer.shap_interaction_values(
@@ -101,27 +107,19 @@ class WoodelfApproach(Approach):
                 explainer.shap_values(X, tree_limit=tree_limit)
             return time.perf_counter() - t0
 
-        if tree_limit_depth is None or D <= tree_limit_depth:
-            return ApproachOutput(elapsed_s=time_rows(len(X_explain)))
-
-        # Past the depth limit: one tree, multiplied by T (at T=1 that is the full run).
-        # Interactions on that tree are timed on fewer rows.
-        tree_limit = 1 if T > 1 else None
-        if use_interactions:
-            out = time_on_fewer_rows(
-                lambda rows: time_rows(rows, tree_limit), len(X_explain), self._ROWS_BUDGET_S
-            )
+        if D > self._FEWER_ROWS_DEPTH:
+            out = time_on_fewer_rows(time_rows, len(X_explain), self._ROWS_BUDGET_S)
         else:
-            out = ApproachOutput(elapsed_s=time_rows(len(X_explain), tree_limit))
-        notes = [f"ran with tree_limit=1, extrapolated ×{T} trees"] if T > 1 else []
+            out = ApproachOutput(elapsed_s=time_rows(len(X_explain)))
+        notes = [f"D={D} > {tree_limit_depth}: ran with tree_limit=1, extrapolated ×{T} trees"] if one_tree else []
         if out.is_estimated:
-            notes.append(out.estimation_description)
+            notes.append(f"D={D} > {self._FEWER_ROWS_DEPTH}: {out.estimation_description}")
         if not notes:
             return out
         return ApproachOutput(
-            elapsed_s=out.elapsed_s * T,
+            elapsed_s=out.elapsed_s * (T if one_tree else 1),
             is_estimated=True,
-            estimation_description=f"D={D} > {tree_limit_depth}: " + "; ".join(notes),
+            estimation_description="; ".join(notes),
         )
 
     # ------------------------------------------------------------------
