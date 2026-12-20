@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from abc import ABC
 from dataclasses import dataclass
-from typing import Optional
+from typing import Callable, Optional
 
 import pandas as pd
 
@@ -35,6 +35,44 @@ class ApproachOutput:
     not_supported: bool = False   # True if the approach cannot handle this input
     memory_crash: bool = False    # True if the approach would exhaust memory on this input
     estimation_description: str = ""  # human-readable note on how estimation was done
+
+
+def time_on_fewer_rows(
+    time_rows: Callable[[int], float], n: int, budget_s: float, first_rows: int = 10,
+) -> ApproachOutput:
+    """
+    Time a run on n explained rows in about budget_s seconds.
+
+    ``time_rows(k)`` returns the seconds the approach takes on the first k rows. It is called
+    on 10, 100, 1,000, ... rows while the line through the last two runs predicts that the
+    next run fits in what is left of the budget. Reaching n gives the exact time. Otherwise
+    the time is read off that line at n, so the cost that does not grow with the rows (the
+    model and the background) is counted once.
+    """
+    def on_line(rows: int) -> float:
+        (rows_1, seconds_1), (rows_2, seconds_2) = runs[-2:]
+        return seconds_2 + max(0.0, (seconds_2 - seconds_1) / (rows_2 - rows_1)) * (rows - rows_2)
+
+    runs: list[tuple[int, float]] = []
+    spent = 0.0
+    rows = min(n, first_rows)
+    while True:
+        seconds = time_rows(rows)
+        spent += seconds
+        runs.append((rows, seconds))
+        if rows == n:
+            return ApproachOutput(elapsed_s=seconds)
+        next_rows = min(n, 10 * rows)
+        if len(runs) > 1 and spent + on_line(next_rows) > budget_s:
+            break
+        rows = next_rows
+    return ApproachOutput(
+        elapsed_s=on_line(n),
+        is_estimated=True,
+        estimation_description=(
+            f"ran {', '.join(f'{r:,}' for r, _ in runs)} of {n:,} rows, extrapolated linearly in n"
+        ),
+    )
 
 
 # ---------------------------------------------------------------------------
