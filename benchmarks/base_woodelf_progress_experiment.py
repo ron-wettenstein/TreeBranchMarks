@@ -19,9 +19,11 @@ Sources
 Woodelf version
 ---------------
 Set for woodelf 0.5.4. WoodelfHD runs out of memory once a path has 30 unique features, so
-fraud depths 20 and 25 now run and depth 30 and above crash. Woodelf runs every cell. ECAI
-and AAAI still crash above depth 10. The last full run took about 6.5 h. After a woodelf
-upgrade, delete ``results/base_woodelf_progress_experiment.json`` and
+fraud depths 20 and 25 now run and depth 30 and above crash. Woodelf runs every cell; on
+the deep fraud trees (D > 25) it is timed on fewer rows and extrapolated
+(``time_on_fewer_rows``), as some full runs take hours. ECAI and AAAI still crash above
+depth 10. The last full run took about 6.5 h. After a woodelf upgrade, delete
+``results/base_woodelf_progress_experiment.json`` and
 ``cache/method_results/base_woodelf_progress_experiment/woodelf*.json`` before running
 locally.
 

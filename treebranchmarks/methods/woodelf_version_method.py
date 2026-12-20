@@ -20,6 +20,9 @@ Depth limits are inferred automatically from the git ref:
   Tag 0.2.9 – 0.2.15  → all tasks limited at D=18/20 (PD) or D=15/18 (IV)
   Tag <= 0.2.8         → all tasks crash at D=11
 
+On trees deeper than 25 every task is also timed on fewer rows (``time_on_fewer_rows``,
+10 minute budget), one subprocess per run.
+
 Other refs (older tags and branches) are also marked *not supported* on interventional
 cells with D >= 25 where n and m are both at least 10,000. Their sparse path grows faster
 than linearly there and would take hours per cell.
@@ -51,7 +54,7 @@ from typing import Optional
 
 import pandas as pd
 
-from treebranchmarks.core.approach import Approach, ApproachOutput
+from treebranchmarks.core.approach import Approach, ApproachOutput, time_on_fewer_rows
 from treebranchmarks.core.model import TrainedModel
 from treebranchmarks.methods.builtin import WOODELF
 
@@ -167,6 +170,8 @@ class WoodelfVersionApproach(Approach):
     """
 
     method = WOODELF
+    _FEWER_ROWS_DEPTH = 25  # deeper trees are timed on fewer rows (time_on_fewer_rows)
+    _ROWS_BUDGET_S = 600    # the time budget of those runs
 
     def __init__(
         self,
@@ -254,6 +259,8 @@ class WoodelfVersionApproach(Approach):
                 )
 
         install_dir = self._ensure_install()
+        env = os.environ.copy()
+        env["PYTHONPATH"] = str(install_dir) + os.pathsep + env.get("PYTHONPATH", "")
 
         with tempfile.TemporaryDirectory() as _tmp:
             tmp = Path(_tmp)
@@ -263,7 +270,6 @@ class WoodelfVersionApproach(Approach):
                 pickle.dump(trained_model.raw_model, f)
 
             x_explain_path = tmp / "x_explain.pkl"
-            X_explain.to_pickle(x_explain_path)
 
             x_bg_path: Optional[Path] = None
             if X_background is not None:
@@ -281,18 +287,38 @@ class WoodelfVersionApproach(Approach):
                 "use_interactions": use_interactions,
                 "gpu": self.GPU,
             }
+            runs: list[dict] = []
 
-            env = os.environ.copy()
-            env["PYTHONPATH"] = str(install_dir) + os.pathsep + env.get("PYTHONPATH", "")
+            def time_rows(rows: int) -> float:
+                X_explain.iloc[:rows].to_pickle(x_explain_path)
+                runs.append(self._call_runner(args, env))
+                return runs[-1]["elapsed_s"]
 
-            proc = subprocess.run(
-                [sys.executable, str(_RUNNER)],
-                input=json.dumps(args),
-                capture_output=True,
-                text=True,
-                env=env,
-            )
+            if D > self._FEWER_ROWS_DEPTH:
+                out = time_on_fewer_rows(time_rows, len(X_explain), self._ROWS_BUDGET_S)
+            else:
+                out = ApproachOutput(elapsed_s=time_rows(len(X_explain)))
 
+        # The runner marks a run estimated when it timed one tree and multiplied by T.
+        notes = (
+            [f"D={D} > {tree_limit_depth}: ran with tree_limit=1, extrapolated ×{T} trees"]
+            if runs[-1].get("is_estimated") else []
+        )
+        if out.is_estimated:
+            notes.append(f"D={D} > {self._FEWER_ROWS_DEPTH}: {out.estimation_description}")
+        if not notes:
+            return out
+        return ApproachOutput(elapsed_s=out.elapsed_s, is_estimated=True, estimation_description="; ".join(notes))
+
+    def _call_runner(self, args: dict, env: dict) -> dict:
+        """Run ``_woodelf_runner.py`` once and return its result."""
+        proc = subprocess.run(
+            [sys.executable, str(_RUNNER)],
+            input=json.dumps(args),
+            capture_output=True,
+            text=True,
+            env=env,
+        )
         if proc.returncode != 0:
             raise RuntimeError(
                 f"woodelf runner failed (ref='{self.ref}'):\n{proc.stderr[-2000:]}"
@@ -309,13 +335,7 @@ class WoodelfVersionApproach(Approach):
                 f"stdout: {proc.stdout!r}\n"
                 f"stderr: {proc.stderr[-2000:]}"
             )
-        out = json.loads(result_line)
-
-        return ApproachOutput(
-            elapsed_s=out["elapsed_s"],
-            is_estimated=out.get("is_estimated", False),
-            estimation_description=out.get("estimation_description", ""),
-        )
+        return json.loads(result_line)
 
     # ------------------------------------------------------------------
     # Task methods — each unpacks its per-task limits from self._limits

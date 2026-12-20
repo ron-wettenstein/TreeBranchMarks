@@ -13,8 +13,11 @@ limits:
 - background_shap:              extrapolate when D > 18
 - background_shap_interactions: extrapolate when D > 15
 
-(each only when T > 1). Before woodelf 0.5.3 the deep background cells take hours, and
-``woodelf_version_method`` marks them not supported there.
+Past its limit a task is timed on one tree and multiplied by T. On trees deeper than 25
+every task is also timed on fewer rows (``time_on_fewer_rows``, 10 minute budget), as single
+deep trees with a large n and m take hours. For Shapley values woodelf picks its algorithm by
+n, so a run on fewer rows can take another path than the full run. Before woodelf 0.5.3 the
+deep background cells take hours, and ``woodelf_version_method`` marks them not supported there.
 
 The GPU variant still goes through ``woodelf_for_high_depth`` (calc_metric only
 takes the hybrid path when ``GPU=False``), so it keeps the memory-crash depths.
@@ -27,7 +30,7 @@ from typing import Optional
 
 import pandas as pd
 
-from treebranchmarks.core.approach import Approach, ApproachOutput
+from treebranchmarks.core.approach import Approach, ApproachOutput, time_on_fewer_rows
 from treebranchmarks.core.model import TrainedModel
 from treebranchmarks.methods.builtin import WOODELF
 from woodelf import WoodelfExplainer
@@ -46,6 +49,8 @@ class WoodelfApproach(Approach):
 
     _BG_SHAP_TREE_LIMIT_DEPTH  = 18   # background_shap: extrapolate when D > this
     _IV_TREE_LIMIT_DEPTH       = 15   # PD/BG interactions: extrapolate when D > this
+    _FEWER_ROWS_DEPTH          = 25   # deeper trees are timed on fewer rows (time_on_fewer_rows)
+    _ROWS_BUDGET_S             = 600  # the time budget of those runs
     # Memory-crash depths — None means "handled by the sparse path at any depth".
     _BG_SHAP_CRASH_DEPTH       = None
     _IV_CRASH_DEPTH            = None
@@ -86,36 +91,36 @@ class WoodelfApproach(Approach):
                 GPU=self.GPU,
             )
 
-        # Extrapolating from one tree is only worth it when there is more than one
-        # tree; at T=1 the "extrapolated" run *is* the full run.
-        if tree_limit_depth is not None and D > tree_limit_depth and T > 1:
+        # Past the task's depth limit: one tree, multiplied by T (at T=1 that is the full run).
+        one_tree = tree_limit_depth is not None and D > tree_limit_depth and T > 1
+
+        def time_rows(rows: int) -> float:
+            X = X_explain if rows == len(X_explain) else X_explain.iloc[:rows]
+            tree_limit = 1 if one_tree else None
             t0 = time.perf_counter()
             if use_interactions:
                 explainer.shap_interaction_values(
-                    X_explain, tree_limit=1, include_interaction_with_itself=False,
+                    X, tree_limit=tree_limit, include_interaction_with_itself=False,
                     as_df=True, exclude_zero_contribution_features=True
                 )
             else:
-                explainer.shap_values(X_explain, tree_limit=1)
-            elapsed = time.perf_counter() - t0
-            return ApproachOutput(
-                elapsed_s=elapsed * T,
-                is_estimated=True,
-                estimation_description=(
-                    f"D={D} > {tree_limit_depth}: "
-                    f"ran with tree_limit=1, extrapolated ×{T} trees"
-                ),
-            )
+                explainer.shap_values(X, tree_limit=tree_limit)
+            return time.perf_counter() - t0
 
-        t0 = time.perf_counter()
-        if use_interactions:
-            explainer.shap_interaction_values(
-                X_explain, include_interaction_with_itself=False,
-                as_df=True, exclude_zero_contribution_features=True
-            )
+        if D > self._FEWER_ROWS_DEPTH:
+            out = time_on_fewer_rows(time_rows, len(X_explain), self._ROWS_BUDGET_S)
         else:
-            explainer.shap_values(X_explain)
-        return ApproachOutput(elapsed_s=time.perf_counter() - t0)
+            out = ApproachOutput(elapsed_s=time_rows(len(X_explain)))
+        notes = [f"D={D} > {tree_limit_depth}: ran with tree_limit=1, extrapolated ×{T} trees"] if one_tree else []
+        if out.is_estimated:
+            notes.append(f"D={D} > {self._FEWER_ROWS_DEPTH}: {out.estimation_description}")
+        if not notes:
+            return out
+        return ApproachOutput(
+            elapsed_s=out.elapsed_s * (T if one_tree else 1),
+            is_estimated=True,
+            estimation_description="; ".join(notes),
+        )
 
     # ------------------------------------------------------------------
     # Task methods
