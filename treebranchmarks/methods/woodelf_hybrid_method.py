@@ -19,7 +19,7 @@ import pandas as pd
 from woodelf.core.cube_metric import ShapleyValues, ShapleyInteractionValues, CubeMetric
 from woodelf.core.path_to_s_vectors.mn_background_p2s import (
     MNBackgroundPathToSVectors,
-    MNBackgroundFasterPathToSVectors,
+    MNBackgroundMatrixMultiplicationPathToSVectors,
 )
 from woodelf.core.utils import bits_matrix
 from woodelf.woodelf_sparse import hybrid_woodelf, woodelf_sparse
@@ -46,7 +46,7 @@ class _HybridWoodelfBaseApproach(Approach):
     Subclasses may set `_mn_p2s_class` or `_use_neighbor_leaf_trick`, or override `_run` entirely.
     """
 
-    _mn_p2s_class = None  # None → MNBackgroundFasterPathToSVectors (default)
+    _mn_p2s_class = None  # None → MNBackgroundMatrixMultiplicationFasterPathToSVectors (default)
     _use_neighbor_leaf_trick: bool = True
 
     def _run(
@@ -158,7 +158,7 @@ class HybridWoodelfAutoApproach(_HybridWoodelfBaseApproach):
 
 
 
-class MNBackgroundShapleyDirectPathToSVectors(MNBackgroundFasterPathToSVectors):
+class MNBackgroundShapleyDirectPathToSVectors(MNBackgroundMatrixMultiplicationPathToSVectors):
     """
     Variant of MNBackgroundPathToSVectors for ShapleyValues that computes pos_weighted and
     neg_weighted directly via the closed-form Shapley formula, avoiding the precomputed

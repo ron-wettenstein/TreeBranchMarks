@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TreeBranchMarks — woodelfhd_m100_experiment</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 20px 32px;
+      background: #f0f2f5;
+      color: #212529;
+    }
+    h1 { font-size: 1.5rem; color: #1f3a5f; margin-bottom: 0.2rem; }
+    .subtitle { color: #6c757d; margin-bottom: 1.2rem; font-size: 0.9rem; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      background: white;
+      border-radius: 8px;
+      padding: 12px 18px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.09);
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .control-group { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; }
+    .control-group label { font-weight: 600; color: #495057; white-space: nowrap; }
+    .control-group select {
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 0.87rem;
+      background: #fff;
+      cursor: pointer;
+      min-width: 160px;
+    }
+    .control-group select:focus {
+      outline: none;
+      border-color: #1f77b4;
+      box-shadow: 0 0 0 2px rgba(31,119,180,0.18);
+    }
+
+    #chart {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.09);
+      margin-bottom: 14px;
+      padding: 8px 8px 4px;
+    }
+
+    #data-table {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.09);
+      padding: 16px 20px;
+      overflow-x: auto;
+    }
+    #data-table p { color: #888; font-size: 0.9rem; }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 0.86rem;
+    }
+    thead th {
+      background: #1f3a5f;
+      color: white;
+      padding: 8px 14px;
+      text-align: left;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    thead th:first-child { border-radius: 4px 0 0 0; }
+    thead th:last-child  { border-radius: 0 4px 0 0; }
+    tbody tr:nth-child(even) { background: #f4f7fb; }
+    tbody tr:hover { background: #e8f0fa; }
+    tbody td {
+      padding: 6px 14px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    td.app-name { font-weight: 600; white-space: nowrap; color: #1f3a5f; }
+    td.estimated { }
+    td.missing { }
+
+    .summary-panel summary { font-size: 0.95rem; padding: 12px 20px; }
+    .summary-content {
+      padding: 6px 24px 20px;
+      border-top: 1px solid #e9ecef;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      max-width: 1100px;
+    }
+    .summary-content p { margin: 0 0 0.7em; }
+    .summary-content h3 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6c757d;
+      margin: 1.2em 0 0.5em;
+    }
+    .summary-content a { color: #1f77b4; }
+    .summary-table { margin-bottom: 1em; }
+    .summary-table td:first-child { font-weight: 600; white-space: nowrap; }
+    .summary-table td.param-detail { color: #495057; }
+
+    .details-panel {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.09);
+      padding: 0;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .details-panel summary {
+      padding: 10px 18px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #1f3a5f;
+      cursor: pointer;
+      user-select: none;
+    }
+    #experiment-panel {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.09);
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      min-width: 0;
+    }
+    #experiment-panel > .controls { margin-bottom: 14px; }
+    #experiment-panel #chart {
+      background: none;
+      box-shadow: none;
+      border-top: 1px solid #e9ecef;
+      border-radius: 0;
+      margin: 0;
+      padding: 8px 0 4px;
+    }
+    #experiment-panel #data-table {
+      background: none;
+      box-shadow: none;
+      border-top: 1px solid #e9ecef;
+      border-radius: 0;
+      margin: 0;
+      padding: 12px 0 0;
+    }
+    #mission-details-content {
+      padding: 4px 20px 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px 24px;
+      border-top: 1px solid #e9ecef;
+    }
+    .detail-card h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6c757d;
+      margin: 12px 0 6px;
+    }
+    .detail-card dl {
+      margin: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 3px 10px;
+      font-size: 0.84rem;
+    }
+    .detail-card dt { color: #6c757d; white-space: nowrap; }
+    .detail-card dd { margin: 0; color: #212529; font-weight: 500; word-break: break-word; }
+    .detail-card .col-list {
+      font-size: 0.78rem;
+      color: #495057;
+      margin: 4px 0 0;
+      line-height: 1.6;
+    }
+    .approach-row { margin-bottom: 6px; }
+    .approach-row .aname { font-weight: 600; color: #1f3a5f; font-size: 0.84rem; }
+    .approach-row .adesc { font-size: 0.79rem; color: #6c757d; margin-left: 4px; }
+
+    .all-results-heading {
+      font-size: 1.1rem;
+      color: #1f3a5f;
+      margin: 24px 0 8px;
+    }
+    #all-results-wrapper {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.09);
+      padding: 16px 20px;
+    }
+    .ar-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 32px;
+      margin-bottom: 14px;
+      align-items: flex-start;
+      font-size: 0.85rem;
+    }
+    .ar-filter-group { display: flex; align-items: center; gap: 10px; }
+    .ar-filter-group > label { font-weight: 600; color: #495057; white-space: nowrap; min-width: 16px; }
+    .dual-range-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 180px; }
+    .dual-range-slider {
+      position: relative;
+      height: 22px;
+    }
+    .dual-range-slider input[type=range] {
+      position: absolute;
+      width: 100%;
+      height: 4px;
+      top: 9px;
+      margin: 0; padding: 0;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      pointer-events: none;
+    }
+    .dual-range-slider input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px; height: 15px;
+      border-radius: 50%;
+      background: #1f77b4;
+      border: 2px solid white;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.28);
+      cursor: pointer;
+      pointer-events: all;
+    }
+    .dual-range-slider input[type=range]::-moz-range-thumb {
+      width: 15px; height: 15px;
+      border-radius: 50%;
+      background: #1f77b4;
+      border: 2px solid white;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.28);
+      cursor: pointer;
+      pointer-events: all;
+    }
+    .drs-track {
+      position: absolute;
+      top: 9px; left: 0; right: 0;
+      height: 4px;
+      background: #dee2e6;
+      border-radius: 2px;
+      pointer-events: none;
+    }
+    .drs-fill {
+      position: absolute;
+      top: 9px;
+      height: 4px;
+      background: #1f77b4;
+      border-radius: 2px;
+      pointer-events: none;
+    }
+    .drs-vals {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: #1f77b4;
+      font-weight: 600;
+      padding: 0 1px;
+    }
+    .csv-download-btn {
+      margin-bottom: 12px;
+      padding: 5px 14px;
+      font-size: 0.83rem;
+      background: #f8f9fa;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      cursor: pointer;
+      color: #495057;
+    }
+    .csv-download-btn:hover { background: #e9ecef; }
+    #all-results-table { overflow-x: auto; }
+    #all-results-table table { font-size: 0.83rem; }
+    #all-results-table td { color: #333; }
+    #all-results-table td.time-cell { font-variant-numeric: tabular-nums; }
+
+    /* Scoreboard */
+    #scoreboard {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.09);
+      padding: 14px 20px 10px;
+      margin-bottom: 14px;
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .sb-note {
+      flex-basis: 100%;
+      font-size: 0.76rem;
+      color: #adb5bd;
+      border-top: 1px solid #f0f2f5;
+      padding-top: 6px;
+      margin-top: 2px;
+    }
+    .sb-left  { flex: 0 0 auto; }
+    .sb-divider { width: 1px; background: #dee2e6; align-self: stretch; margin: 4px 0; }
+    .sb-right { flex: 1; min-width: 240px; }
+    .sb-sliders { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 12px; }
+    .sb-filtered-score { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 28px; }
+    .scoreboard-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6c757d;
+      margin-bottom: 10px;
+    }
+    .score-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.87rem;
+      width: auto;
+    }
+    .score-table thead th {
+      background: none;
+      color: #6c757d;
+      font-size: 0.77rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0 20px 6px 4px;
+      border-bottom: 1px solid #dee2e6;
+      white-space: nowrap;
+    }
+    .score-table tbody tr:hover { background: #f8f9fa; }
+    .score-table tbody td {
+      padding: 7px 20px 7px 4px;
+      border-bottom: none;
+    }
+    .score-table .team-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      padding-right: 28px;
+    }
+    .woodelf-color { color: #2ca02c; }
+    .shap-color    { color: #1f77b4; }
+    .score-cell {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .score-cell.winner { font-size: 1.15rem; }
+    .score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+    .score-bar {
+      height: 6px;
+      border-radius: 3px;
+      min-width: 4px;
+      max-width: 120px;
+    }
+    .score-bar   { background: #2ca02c; } /* default; overridden inline per method */
+
+    /* Mission score banner */
+    #mission-score-banner {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.09);
+      padding: 10px 20px;
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+    }
+    #mission-score-banner:empty { display: none; }
+    .msb-label {
+      color: #6c757d;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      margin-right: 4px;
+    }
+    .msb-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+    .msb-badge.woodelf { background: #eafaea; color: #1a7a1a; }
+    .msb-badge.shap    { background: #e8f2fc; color: #1056a0; }
+    .msb-badge.winner  { box-shadow: 0 0 0 2px currentColor; }
+    .msb-sep { color: #ced4da; font-size: 1rem; }
+    .filter-row { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 0.82rem; }
+    .fr-label { font-weight: 600; color: #495057; white-space: nowrap; padding-top: 3px; }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .filter-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 0.79rem; padding: 2px 9px; border-radius: 12px; border: 1px solid #ced4da; cursor: pointer; color: #495057; background: white; }
+    .filter-chip input[type=checkbox] { margin: 0; cursor: pointer; accent-color: #1f77b4; width: 12px; height: 12px; }
+    /* A chip that cannot be unchecked because it is one of the last two selected. */
+    .filter-chip.locked { opacity: 0.55; cursor: not-allowed; }
+    .filter-chip.locked input[type=checkbox] { cursor: not-allowed; }
+
+    /* Global method filter — one line, directly above the scoreboard */
+    #method-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 14px;
+      padding: 9px 14px;
+      background: #fff;
+      border: 1px solid #e3e6ea;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    #method-bar .fr-label { padding-top: 0; }
+    .remove-fast-wrap { display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; color: #495057; cursor: pointer; }
+    .remove-fast-wrap input[type=checkbox] { cursor: pointer; accent-color: #e67e22; margin: 0; }
+
+    /* Analytics section */
+    .analytics-heading {
+      font-size: 1.1rem;
+      color: #1f3a5f;
+      margin: 24px 0 8px;
+    }
+    #analytics-section {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.09);
+      padding: 16px 20px 20px;
+    }
+    .analytics-sub-heading {
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6c757d;
+      margin: 20px 0 8px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid #e9ecef;
+    }
+    .ana-pies-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .ana-pie-cell {
+      flex: 0 0 auto;
+      width: 270px;
+    }
+    .ana-pie-cell-wide {
+      flex: 0 0 auto;
+      width: 380px;
+    }
+
+  </style>
+</head>
+<body>
+  <h1>TreeBranchMarks</h1>
+  <div class="subtitle">Experiment: <strong>woodelfhd_m100_experiment</strong></div>
+  <details class="details-panel summary-panel">
+    <summary>About this Experiment</summary>
+    <div class="summary-content">
+<p>This report accompanies the paper
+<em>&ldquo;WOODELF-HD: Efficient Background SHAP for High-Depth Decision Trees&rdquo;</em>
+(arXiv link: ___).
+It repeats the Background SHAP part of the
+<a href="https://ron-wettenstein.github.io/TreeBranchMarks/benchmarks/reports/WoodelfhdMainExperiment.html" target="_blank">main experiment</a>
+with a small background dataset of <strong>m&thinsp;=&thinsp;100</strong> rows instead of the full training set.
+Everything else is unchanged: datasets, models, depths, and explained samples.</p>
+
+<p>For each dataset we trained LightGBM models with maximum depths 6, 9, 12, 15, 18, and 21
+(and 25 for California Housing). We then used each algorithm to compute Background
+(Interventional) Shapley values and Shapley interaction values. This report compares the
+running time of the different algorithms on these tasks.</p>
+
+<h3>Experiment Summary</h3>
+<p><strong>SHAP Algorithms evaluated</strong> include the widely used
+<a href="https://github.com/shap/shap" target="_blank">shap</a> package,
+<a href="https://ojs.aaai.org/index.php/AAAI/article/view/26322" target="_blank">PLTreeSHAP</a>,
+the original <a href="https://arxiv.org/abs/2511.09376" target="_blank">Woodelf</a> algorithm,
+and WoodelfHD.</p>
+
+<p><strong>Running Environment:</strong> All experiments were run on Google Colab using the
+CPU runtime with high memory enabled (50&thinsp;GB memory).</p>
+
+<h3>Datasets</h3>
+<table class="summary-table">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Test Size (n)</th>
+      <th>Number of Features</th>
+      <th>Source</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Intrusion Detection (KDD 99)</td>
+      <td>2,984,154</td>
+      <td>121</td>
+      <td><a href="https://kdd.ics.uci.edu/databases/kddcup99/kddcup99" target="_blank">link</a></td>
+    </tr>
+    <tr>
+      <td>Fraud Detection (IEEE-CIS)</td>
+      <td>118,108</td>
+      <td>397</td>
+      <td><a href="https://www.kaggle.com/c/ieee-fraud-detection" target="_blank">link</a></td>
+    </tr>
+    <tr>
+      <td>HIGGS</td>
+      <td>2,200,000</td>
+      <td>28</td>
+      <td><a href="https://archive.ics.uci.edu/dataset/280/higgs" target="_blank">link</a></td>
+    </tr>
+    <tr>
+      <td>California Housing</td>
+      <td>4,128</td>
+      <td>8</td>
+      <td><code>sklearn.datasets.fetch_california_housing</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>Parameters</h3>
+<table class="summary-table">
+  <thead>
+    <tr>
+      <th>Parameter</th>
+      <th>Values</th>
+      <th>Details</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Max Depth</td>
+      <td>D = 6, 9, 12, 15, 18, 21</td>
+      <td class="param-detail">We trained models with increasing tree depth. The graphs show how runtime changes as depth grows.</td>
+    </tr>
+    <tr>
+      <td>Number of trees</td>
+      <td>T = 100</td>
+      <td class="param-detail">LightGBM models were trained with 100 trees. In some cases where running all trees was too expensive,
+      results were computed on 10 trees or a single tree and then extrapolated.</td>
+    </tr>
+    <tr>
+      <td>Explained samples</td>
+      <td>n = test&thinsp;set size</td>
+      <td class="param-detail">SHAP values were computed on the entire test set.
+      For SHAP interaction values we used n&thinsp;=&thinsp;10,000 samples (California Housing: the full test set).</td>
+    </tr>
+    <tr>
+      <td>Background data size</td>
+      <td>m = 100</td>
+      <td class="param-detail">The background dataset is 100 rows sampled at random from the training set.
+      All algorithms, including the shap package, used all 100 rows.
+      For the original Woodelf on California Housing at depths 12 and 15, times were recorded earlier
+      with the full training set as background.</td>
+    </tr>
+  </tbody>
+</table>
+
+    </div>
+  </details>
+  <details class="details-panel summary-panel">
+    <summary>How to Use This Report</summary>
+    <div class="summary-content">
+<p>This is an interactive benchmarking report comparing the runtime
+of different SHAP algorithms across a range of decision tree ensembles and dataset configurations.
+The sections below explain each part of the report.</p>
+
+<p><strong>Score.</strong>
+Each run compares all methods on the same task and parameters.
+The fastest method of each run scores 100; every other method scores
+<em>(winner&thinsp;time / its&thinsp;time)&thinsp;&times;&thinsp;100</em>,
+so a method that took twice as long scores 50.
+Methods that crashed or are not supported for that task score 0.
+The overall score is the average across all runs.</p>
+
+<p><strong>Methods.</strong>
+The <em>Methods</em> bar at the top of the page controls the whole report. Unchecking a
+method removes it everywhere at once &mdash; the score summary, the filtered score, every
+plot and table, and the analytics charts &mdash; and all scores are recomputed from
+scratch over the remaining methods, exactly as if the others had never been run.
+At least two methods must stay checked, since a score is always a comparison.</p>
+
+<p><strong>Filtered score.</strong>
+The filter bar lets you narrow the score to a specific subset of runs by task type
+and parameter range. The key parameters are:
+<em>n</em>&thinsp;&mdash;&thinsp;the number of explained samples,
+<em>m</em>&thinsp;&mdash;&thinsp;the background dataset size (relevant for Background SHAP), and
+<em>D</em>&thinsp;&mdash;&thinsp;the maximum tree depth.
+The score updates instantly to reflect only the selected runs.</p>
+
+<p><strong>Experiment Analysis.</strong>
+The report contains many experiments. Each experiment changes one parameter while keeping the others fixed 
+(for example, changing the tree depth D while keeping n and m fixed, or changing n while keeping D and m fixed).
+
+Use the <em>Dataset</em> and <em>Mission</em> dropdowns to choose an experiment.
+The plot will then show the runtime of each method in any value of the swept parameter.
+This makes it easy to compare methods and see how the parameter affects performance.</p>
+
+Open the <em>Details: dataset, model &amp; approaches</em> panel below the controls
+to inspect the exact configuration of the selected experiment.</p>
+
+<p><strong>All Results.</strong>
+A full table of every individual run, including measured and extrapolated runtimes,
+the task type, and all parameter values.
+Times marked with * were extrapolated from runs with fewer trees and/or fewer samples.
+
+<p><strong>Analytics.</strong>
+Summary statistics and method win-rate charts aggregated over all runs.
+Use the filters in this section to focus on a specific task type or a narrower
+parameter range.</p>
+
+    </div>
+  </details>
+  <div id="method-bar"></div>
+  <div id="scoreboard"></div>
+  <h2 class="all-results-heading">Experiment Analysis</h2>
+  <div id="experiment-panel">
+  <div class="controls">
+    <div class="control-group">
+      <label for="ctrl-dataset">Dataset:</label>
+      <select id="ctrl-dataset"></select>
+    </div>
+    <div class="control-group">
+      <label for="ctrl-mission">Mission:</label>
+      <select id="ctrl-mission"></select>
+    </div>
+  </div>
+    <details id="mission-details" class="details-panel">
+      <summary>Details: dataset, model &amp; approaches</summary>
+      <div id="mission-details-content"></div>
+    </details>
+    <div id="mission-score-banner"></div>
+    <div id="chart"></div>
+    <div id="data-table"></div>
+  </div>
+  <h2 class="analytics-heading">Analytics</h2>
+  <div id="analytics-section">
+    <div class="ar-filters" id="ana-filters"></div>
+    <div id="ana-score" class="sb-filtered-score" style="margin:10px 0 4px"></div>
+    <h3 class="analytics-sub-heading">Missions</h3>
+    <div id="ana-missions-pies"></div>
+    <h3 class="analytics-sub-heading">Methods</h3>
+    <div id="ana-methods-pies"></div>
+  </div>
+  <h2 class="all-results-heading">All Results</h2>
+  <div id="all-results-wrapper">
+    <div class="ar-filters" id="ar-filters"></div>
+    <button class="csv-download-btn" onclick="downloadAllResultsCSV()">&#11123; Download CSV</button>
+    <div id="all-results-table"></div>
+  </div>
+  <script>
+    const DATA = [{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":118108,"m":100,"D":6,"T":100,"L":31.99,"F":397,"ensemble":"lightgbm","running_time":8.380884496000021,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":118108,"m":100,"D":6,"T":100,"L":31.99,"F":397,"ensemble":"lightgbm","running_time":7.551272079,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":118108,"m":100,"D":6,"T":100,"L":31.99,"F":397,"ensemble":"lightgbm","running_time":57.89153965000003,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":118108,"m":100,"D":6,"T":100,"L":31.99,"F":397,"ensemble":"lightgbm","running_time":554.9960977,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":118108,"m":100,"D":9,"T":100,"L":82.82,"F":397,"ensemble":"lightgbm","running_time":30.171045075999928,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":118108,"m":100,"D":9,"T":100,"L":82.82,"F":397,"ensemble":"lightgbm","running_time":61.64471047699999,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":118108,"m":100,"D":9,"T":100,"L":82.82,"F":397,"ensemble":"lightgbm","running_time":236.26752641899998,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":118108,"m":100,"D":9,"T":100,"L":82.82,"F":397,"ensemble":"lightgbm","running_time":1049.9569947520001,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":118108,"m":100,"D":12,"T":100,"L":154.02,"F":397,"ensemble":"lightgbm","running_time":81.24861101900024,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":118108,"m":100,"D":12,"T":100,"L":154.02,"F":397,"ensemble":"lightgbm","running_time":3968.603827830002,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":118108,"m":100,"D":12,"T":100,"L":154.02,"F":397,"ensemble":"lightgbm","running_time":889.968546487,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":118108,"m":100,"D":12,"T":100,"L":154.02,"F":397,"ensemble":"lightgbm","running_time":1716.2570782999996,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":118108,"m":100,"D":15,"T":100,"L":225.24,"F":397,"ensemble":"lightgbm","running_time":275.2568499629997,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":118108,"m":100,"D":15,"T":100,"L":225.24,"F":397,"ensemble":"lightgbm","running_time":215801.6606244,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":118108,"m":100,"D":15,"T":100,"L":225.24,"F":397,"ensemble":"lightgbm","running_time":2089.6782873929997,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":118108,"m":100,"D":15,"T":100,"L":225.24,"F":397,"ensemble":"lightgbm","running_time":2440.294138731999,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":118108,"m":100,"D":18,"T":100,"L":299.62,"F":397,"ensemble":"lightgbm","running_time":1770.3385186119995,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":118108,"m":100,"D":18,"T":100,"L":299.62,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":118108,"m":100,"D":18,"T":100,"L":299.62,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":118108,"m":100,"D":18,"T":100,"L":299.62,"F":397,"ensemble":"lightgbm","running_time":3134.6645683860006,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":118108,"m":100,"D":21,"T":100,"L":519.2,"F":397,"ensemble":"lightgbm","running_time":22228.544056639985,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":118108,"m":100,"D":21,"T":100,"L":519.2,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":118108,"m":100,"D":21,"T":100,"L":519.2,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":118108,"m":100,"D":21,"T":100,"L":519.2,"F":397,"ensemble":"lightgbm","running_time":4970.705637726474,"std_s":0.0,"is_estimated":true,"estimation_description":"D=21 > 18: ran with 10000 samples, extrapolated \u00d711.8 to n=118108\n; ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":6,"T":100,"L":31.99,"F":397,"ensemble":"lightgbm","running_time":4.157896366003115,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":6,"T":100,"L":31.99,"F":397,"ensemble":"lightgbm","running_time":3.2636886399996,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":6,"T":100,"L":31.99,"F":397,"ensemble":"lightgbm","running_time":14.489773244000162,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":6,"T":100,"L":31.99,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":9,"T":100,"L":82.82,"F":397,"ensemble":"lightgbm","running_time":16.789758019000146,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":9,"T":100,"L":82.82,"F":397,"ensemble":"lightgbm","running_time":85.27255673200125,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":9,"T":100,"L":82.82,"F":397,"ensemble":"lightgbm","running_time":43.17030392599986,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":9,"T":100,"L":82.82,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":12,"T":100,"L":154.02,"F":397,"ensemble":"lightgbm","running_time":89.32804929600024,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":12,"T":100,"L":154.02,"F":397,"ensemble":"lightgbm","running_time":11209.715202020016,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":12,"T":100,"L":154.02,"F":397,"ensemble":"lightgbm","running_time":152.55782349599986,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":12,"T":100,"L":154.02,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":15,"T":100,"L":225.24,"F":397,"ensemble":"lightgbm","running_time":1166.7409178509988,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":15,"T":100,"L":225.24,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":15,"T":100,"L":225.24,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":15,"T":100,"L":225.24,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":18,"T":100,"L":411.4,"F":397,"ensemble":"lightgbm","running_time":28399.160671809987,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":18,"T":100,"L":411.4,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":18,"T":100,"L":411.4,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":18,"T":100,"L":411.4,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":21,"T":100,"L":371.4,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":21,"T":100,"L":371.4,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":21,"T":100,"L":371.4,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"fraud_detection","mission":"fraud_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":21,"T":100,"L":371.4,"F":397,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":2200000,"m":100,"D":6,"T":100,"L":62.76,"F":28,"ensemble":"lightgbm","running_time":238.9020506300003,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":2200000,"m":100,"D":6,"T":100,"L":62.76,"F":28,"ensemble":"lightgbm","running_time":176.7389124069996,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":2200000,"m":100,"D":6,"T":100,"L":62.76,"F":28,"ensemble":"lightgbm","running_time":2115.4607093080003,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":2200000,"m":100,"D":6,"T":100,"L":62.76,"F":28,"ensemble":"lightgbm","running_time":13594.52157079977,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":2200000,"m":100,"D":9,"T":100,"L":485.6,"F":28,"ensemble":"lightgbm","running_time":2511.951914829988,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":2200000,"m":100,"D":9,"T":100,"L":485.6,"F":28,"ensemble":"lightgbm","running_time":3052.520882070021,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":2200000,"m":100,"D":9,"T":100,"L":485.6,"F":28,"ensemble":"lightgbm","running_time":30840.819489370002,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":2200000,"m":100,"D":9,"T":100,"L":485.6,"F":28,"ensemble":"lightgbm","running_time":38939.30447340026,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":2200000,"m":100,"D":12,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":13719.222013400213,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":2200000,"m":100,"D":12,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":2200000,"m":100,"D":12,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":2200000,"m":100,"D":12,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":84797.0145113999,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":2200000,"m":100,"D":15,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":17286.735409700123,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":2200000,"m":100,"D":15,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":2200000,"m":100,"D":15,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":2200000,"m":100,"D":15,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":101791.7451065001,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":2200000,"m":100,"D":18,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":20037.34308830026,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":2200000,"m":100,"D":18,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":2200000,"m":100,"D":18,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":2200000,"m":100,"D":18,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":105709.0107076001,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":2200000,"m":100,"D":21,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":29397.506557000088,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":2200000,"m":100,"D":21,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":2200000,"m":100,"D":21,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":2200000,"m":100,"D":21,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":109157.05768001499,"std_s":0.0,"is_estimated":true,"estimation_description":"D=21 > 18: ran with 10000 samples, extrapolated \u00d7220.0 to n=2200000\n; ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":6,"T":100,"L":62.76,"F":28,"ensemble":"lightgbm","running_time":5.499253283000144,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":6,"T":100,"L":62.76,"F":28,"ensemble":"lightgbm","running_time":4.993552428000839,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":6,"T":100,"L":62.76,"F":28,"ensemble":"lightgbm","running_time":16.8026336540006,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":6,"T":100,"L":62.76,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":9,"T":100,"L":404.65,"F":28,"ensemble":"lightgbm","running_time":32.63291485900004,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":9,"T":100,"L":404.65,"F":28,"ensemble":"lightgbm","running_time":1885.4623263100075,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":9,"T":100,"L":404.65,"F":28,"ensemble":"lightgbm","running_time":212.90337225299982,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":9,"T":100,"L":404.65,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":12,"T":100,"L":1565.47,"F":28,"ensemble":"lightgbm","running_time":208.746254766,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":12,"T":100,"L":1565.47,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":12,"T":100,"L":1565.47,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":12,"T":100,"L":1565.47,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":15,"T":100,"L":1957.48,"F":28,"ensemble":"lightgbm","running_time":785.224601162,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":15,"T":100,"L":1957.48,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":15,"T":100,"L":1957.48,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":15,"T":100,"L":1957.48,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":18,"T":100,"L":2012.82,"F":28,"ensemble":"lightgbm","running_time":2243.36885041,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":18,"T":100,"L":2012.82,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":18,"T":100,"L":2012.82,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":18,"T":100,"L":2012.82,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":21,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":21,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":21,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"higgs","mission":"higgs BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":21,"T":100,"L":2024.0,"F":28,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":2984154,"m":100,"D":6,"T":100,"L":33.81,"F":121,"ensemble":"lightgbm","running_time":196.1310983839976,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":2984154,"m":100,"D":6,"T":100,"L":33.81,"F":121,"ensemble":"lightgbm","running_time":179.11048611700244,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":2984154,"m":100,"D":6,"T":100,"L":33.81,"F":121,"ensemble":"lightgbm","running_time":809.1057843049994,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":2984154,"m":100,"D":6,"T":100,"L":33.81,"F":121,"ensemble":"lightgbm","running_time":6635.143523389997,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":2984154,"m":100,"D":9,"T":100,"L":79.64,"F":121,"ensemble":"lightgbm","running_time":668.1352830230026,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":2984154,"m":100,"D":9,"T":100,"L":79.64,"F":121,"ensemble":"lightgbm","running_time":349.33502970599966,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":2984154,"m":100,"D":9,"T":100,"L":79.64,"F":121,"ensemble":"lightgbm","running_time":1638.209031943,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":2984154,"m":100,"D":9,"T":100,"L":79.64,"F":121,"ensemble":"lightgbm","running_time":11494.92926748997,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":2984154,"m":100,"D":12,"T":100,"L":144.57,"F":121,"ensemble":"lightgbm","running_time":787.9567677999994,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":2984154,"m":100,"D":12,"T":100,"L":144.57,"F":121,"ensemble":"lightgbm","running_time":7737.055635783,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":2984154,"m":100,"D":12,"T":100,"L":144.57,"F":121,"ensemble":"lightgbm","running_time":4287.831757823999,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":2984154,"m":100,"D":12,"T":100,"L":144.57,"F":121,"ensemble":"lightgbm","running_time":19962.913763929973,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":2984154,"m":100,"D":15,"T":100,"L":198.7,"F":121,"ensemble":"lightgbm","running_time":2693.869780449968,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":2984154,"m":100,"D":15,"T":100,"L":198.7,"F":121,"ensemble":"lightgbm","running_time":64983.916410700476,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":2984154,"m":100,"D":15,"T":100,"L":198.7,"F":121,"ensemble":"lightgbm","running_time":5756.432557172,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":2984154,"m":100,"D":15,"T":100,"L":198.7,"F":121,"ensemble":"lightgbm","running_time":27519.138081259953,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":2984154,"m":100,"D":18,"T":100,"L":309.2,"F":121,"ensemble":"lightgbm","running_time":5005.940259479976,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":2984154,"m":100,"D":18,"T":100,"L":309.2,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":2984154,"m":100,"D":18,"T":100,"L":309.2,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":2984154,"m":100,"D":18,"T":100,"L":309.2,"F":121,"ensemble":"lightgbm","running_time":35782.429834279974,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":2984154,"m":100,"D":21,"T":100,"L":91.0,"F":121,"ensemble":"lightgbm","running_time":13972.635914899729,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":2984154,"m":100,"D":21,"T":100,"L":91.0,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":2984154,"m":100,"D":21,"T":100,"L":91.0,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":2984154,"m":100,"D":21,"T":100,"L":91.0,"F":121,"ensemble":"lightgbm","running_time":41833.0921444539,"std_s":0.0,"is_estimated":true,"estimation_description":"D=21 > 18: ran with 10000 samples, extrapolated \u00d7298.4 to n=2984154\n; ran 10 of 100 trees, extrapolated \u00d710","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":6,"T":100,"L":33.81,"F":121,"ensemble":"lightgbm","running_time":3.320682545003365,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":6,"T":100,"L":33.81,"F":121,"ensemble":"lightgbm","running_time":3.1167426300016814,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":6,"T":100,"L":33.81,"F":121,"ensemble":"lightgbm","running_time":6.708994702999917,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":6,"T":100,"L":33.81,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":9,"T":100,"L":79.64,"F":121,"ensemble":"lightgbm","running_time":12.075217530997179,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":9,"T":100,"L":79.64,"F":121,"ensemble":"lightgbm","running_time":126.73762778200035,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":9,"T":100,"L":79.64,"F":121,"ensemble":"lightgbm","running_time":13.973771593000492,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":9,"T":100,"L":79.64,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":12,"T":100,"L":144.57,"F":121,"ensemble":"lightgbm","running_time":67.25784657599979,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":12,"T":100,"L":144.57,"F":121,"ensemble":"lightgbm","running_time":3338.0931906001933,"std_s":0.0,"is_estimated":true,"estimation_description":"ran 1 of 100 trees, extrapolated \u00d7100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":12,"T":100,"L":144.57,"F":121,"ensemble":"lightgbm","running_time":24.021582843999568,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":12,"T":100,"L":144.57,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":15,"T":100,"L":231.97,"F":121,"ensemble":"lightgbm","running_time":278.58051245700153,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":15,"T":100,"L":231.97,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":15,"T":100,"L":231.97,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":15,"T":100,"L":231.97,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":18,"T":100,"L":343.23,"F":121,"ensemble":"lightgbm","running_time":1297.9018215699998,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":18,"T":100,"L":343.23,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":18,"T":100,"L":343.23,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":18,"T":100,"L":343.23,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":10000,"m":100,"D":21,"T":100,"L":428.3,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":10000,"m":100,"D":21,"T":100,"L":428.3,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":10000,"m":100,"D":21,"T":100,"L":428.3,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"intrusion_detection","mission":"intrusion_detection BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":10000,"m":100,"D":21,"T":100,"L":428.3,"F":121,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":6,"T":100,"L":53.91,"F":8,"ensemble":"lightgbm","running_time":3.1047503759982646,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":6,"T":100,"L":53.91,"F":8,"ensemble":"lightgbm","running_time":2.906296695000492,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":6,"T":100,"L":53.91,"F":8,"ensemble":"lightgbm","running_time":2.1767495770000096,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":4128,"m":100,"D":6,"T":100,"L":53.91,"F":8,"ensemble":"lightgbm","running_time":25.95446312399872,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":9,"T":100,"L":238.55,"F":8,"ensemble":"lightgbm","running_time":14.792297867999878,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":9,"T":100,"L":238.55,"F":8,"ensemble":"lightgbm","running_time":509.04920218000007,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":9,"T":100,"L":238.55,"F":8,"ensemble":"lightgbm","running_time":17.427941699999792,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":4128,"m":100,"D":9,"T":100,"L":238.55,"F":8,"ensemble":"lightgbm","running_time":60.762544058998174,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":12,"T":100,"L":592.3,"F":8,"ensemble":"lightgbm","running_time":39.87757171800331,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":12,"T":100,"L":592.3,"F":8,"ensemble":"lightgbm","running_time":85229,"std_s":0.0,"is_estimated":true,"estimation_description":"run in a jupyter notebook beforehand, for depth>9 used T=10 or T=1 was extrapolated to T=100; measured with the full training set as background, not m=100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":12,"T":100,"L":592.3,"F":8,"ensemble":"lightgbm","running_time":70.75974776700059,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":4128,"m":100,"D":12,"T":100,"L":592.3,"F":8,"ensemble":"lightgbm","running_time":106.65283928700228,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":15,"T":100,"L":1000.92,"F":8,"ensemble":"lightgbm","running_time":65.75574548100121,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":15,"T":100,"L":1000.92,"F":8,"ensemble":"lightgbm","running_time":1609358,"std_s":0.0,"is_estimated":true,"estimation_description":"run in a jupyter notebook beforehand, for depth>9 used T=10 or T=1 was extrapolated to T=100; measured with the full training set as background, not m=100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":15,"T":100,"L":1000.92,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":4128,"m":100,"D":15,"T":100,"L":1000.92,"F":8,"ensemble":"lightgbm","running_time":159.48908490300528,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":18,"T":100,"L":1251.17,"F":8,"ensemble":"lightgbm","running_time":104.47519782900054,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":18,"T":100,"L":1251.17,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":18,"T":100,"L":1251.17,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":4128,"m":100,"D":18,"T":100,"L":1251.17,"F":8,"ensemble":"lightgbm","running_time":183.04256824000186,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":21,"T":100,"L":1452.15,"F":8,"ensemble":"lightgbm","running_time":99.61720386199886,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":21,"T":100,"L":1452.15,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":21,"T":100,"L":1452.15,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":4128,"m":100,"D":21,"T":100,"L":1452.15,"F":8,"ensemble":"lightgbm","running_time":213.01492444299947,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":25,"T":100,"L":1682.93,"F":8,"ensemble":"lightgbm","running_time":115.83378533900395,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":25,"T":100,"L":1682.93,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":25,"T":100,"L":1682.93,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG SHAP sweep_D","task":"Background SHAP","approach":"SHAP","method":"shap","n":4128,"m":100,"D":25,"T":100,"L":1682.93,"F":8,"ensemble":"lightgbm","running_time":225.54238885300038,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":6,"T":100,"L":53.91,"F":8,"ensemble":"lightgbm","running_time":3.3846525979970465,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":6,"T":100,"L":53.91,"F":8,"ensemble":"lightgbm","running_time":3.342050155995821,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":6,"T":100,"L":53.91,"F":8,"ensemble":"lightgbm","running_time":3.306402430000162,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":4128,"m":100,"D":6,"T":100,"L":53.91,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":9,"T":100,"L":238.55,"F":8,"ensemble":"lightgbm","running_time":17.401054911002575,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":9,"T":100,"L":238.55,"F":8,"ensemble":"lightgbm","running_time":634.993238387,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":9,"T":100,"L":238.55,"F":8,"ensemble":"lightgbm","running_time":20.791651407000245,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":4128,"m":100,"D":9,"T":100,"L":238.55,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":12,"T":100,"L":592.3,"F":8,"ensemble":"lightgbm","running_time":46.455841684000916,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":12,"T":100,"L":592.3,"F":8,"ensemble":"lightgbm","running_time":112663,"std_s":0.0,"is_estimated":true,"estimation_description":"run in a jupyter notebook beforehand, for depth>9 used T=10 or T=1 was extrapolated to T=100; measured with the full training set as background, not m=100","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":12,"T":100,"L":592.3,"F":8,"ensemble":"lightgbm","running_time":75.15789537699857,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":4128,"m":100,"D":12,"T":100,"L":592.3,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":15,"T":100,"L":1000.92,"F":8,"ensemble":"lightgbm","running_time":82.20817316600005,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":15,"T":100,"L":1000.92,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":15,"T":100,"L":1000.92,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":4128,"m":100,"D":15,"T":100,"L":1000.92,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":18,"T":100,"L":1251.17,"F":8,"ensemble":"lightgbm","running_time":106.72262467999826,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":18,"T":100,"L":1251.17,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":18,"T":100,"L":1251.17,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":4128,"m":100,"D":18,"T":100,"L":1251.17,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":21,"T":100,"L":1452.15,"F":8,"ensemble":"lightgbm","running_time":126.23056901399832,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":21,"T":100,"L":1452.15,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":21,"T":100,"L":1452.15,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":4128,"m":100,"D":21,"T":100,"L":1452.15,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"WoodelfHD","method":"woodelf_hd","n":4128,"m":100,"D":25,"T":100,"L":1682.93,"F":8,"ensemble":"lightgbm","running_time":146.76691968600062,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":false,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"OriginalWoodelf","method":"original_woodelf","n":4128,"m":100,"D":25,"T":100,"L":1682.93,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"PLTreeSHAP + FastTreeSHAP","method":"pltreeshap_fasttreeshap","n":4128,"m":100,"D":25,"T":100,"L":1682.93,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":false,"memory_crash":true,"runtime_error":false,"error_message":""},{"dataset":"california_housing","mission":"california_housing BG IV sweep_D","task":"Background SHAP Interactions","approach":"SHAP","method":"shap","n":4128,"m":100,"D":25,"T":100,"L":1682.93,"F":8,"ensemble":"lightgbm","running_time":0.0,"std_s":0.0,"is_estimated":false,"estimation_description":"","not_supported":true,"memory_crash":false,"runtime_error":false,"error_message":""}];
+    const MISSION_META = {"fraud_detection BG SHAP sweep_D":{"dataset":{"name":"fraud_detection","n_samples":null,"n_features":397,"columns":[]},"models":[{"ensemble_type":"lightgbm","hyperparams":{"max_depth":6,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":9,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":15,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":18,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":21,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":15,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42}],"tasks":[{"name":"Background SHAP","approaches":[{"name":"WoodelfHD","description":"woodelf_for_high_depth"},{"name":"OriginalWoodelf","description":"woodelf.simple_woodelf \u2014 calculate_path_dependent_metric / calculate_background_metric."},{"name":"PLTreeSHAP + FastTreeSHAP","description":"PLTreeSHAP (pltreeshap.PLTreeExplainer) for background SHAP tasks; FastTreeSHAP (fasttreeshap.TreeExplainer) for path-dependent SHAP tasks."},{"name":"SHAP","description":"Reference implementation from the shap library (shap.TreeExplainer)."}]}],"n_values":[118108],"m_values":[100]},"fraud_detection BG IV sweep_D":{"dataset":{"name":"fraud_detection","n_samples":null,"n_features":397,"columns":[]},"models":[{"ensemble_type":"lightgbm","hyperparams":{"max_depth":6,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":9,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":15,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":18,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":18,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":21,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42}],"tasks":[{"name":"Background SHAP Interactions","approaches":[{"name":"WoodelfHD","description":"woodelf_for_high_depth"},{"name":"OriginalWoodelf","description":"woodelf.simple_woodelf \u2014 calculate_path_dependent_metric / calculate_background_metric."},{"name":"PLTreeSHAP + FastTreeSHAP","description":"PLTreeSHAP (pltreeshap.PLTreeExplainer) for background SHAP tasks; FastTreeSHAP (fasttreeshap.TreeExplainer) for path-dependent SHAP tasks."},{"name":"SHAP","description":"Reference implementation from the shap library (shap.TreeExplainer)."}]}],"n_values":[10000],"m_values":[100]},"higgs BG SHAP sweep_D":{"dataset":{"name":"higgs","n_samples":null,"n_features":28,"columns":[]},"models":[{"ensemble_type":"lightgbm","hyperparams":{"max_depth":6,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":9,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":15,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":18,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":21,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":6,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":9,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42}],"tasks":[{"name":"Background SHAP","approaches":[{"name":"WoodelfHD","description":"woodelf_for_high_depth"},{"name":"OriginalWoodelf","description":"woodelf.simple_woodelf \u2014 calculate_path_dependent_metric / calculate_background_metric."},{"name":"PLTreeSHAP + FastTreeSHAP","description":"PLTreeSHAP (pltreeshap.PLTreeExplainer) for background SHAP tasks; FastTreeSHAP (fasttreeshap.TreeExplainer) for path-dependent SHAP tasks."},{"name":"SHAP","description":"Reference implementation from the shap library (shap.TreeExplainer)."}]}],"n_values":[2200000],"m_values":[100]},"higgs BG IV sweep_D":{"dataset":{"name":"higgs","n_samples":null,"n_features":28,"columns":[]},"models":[{"ensemble_type":"lightgbm","hyperparams":{"max_depth":6,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":9,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":15,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":18,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":9,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":15,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":18,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":21,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42}],"tasks":[{"name":"Background SHAP Interactions","approaches":[{"name":"WoodelfHD","description":"woodelf_for_high_depth"},{"name":"OriginalWoodelf","description":"woodelf.simple_woodelf \u2014 calculate_path_dependent_metric / calculate_background_metric."},{"name":"PLTreeSHAP + FastTreeSHAP","description":"PLTreeSHAP (pltreeshap.PLTreeExplainer) for background SHAP tasks; FastTreeSHAP (fasttreeshap.TreeExplainer) for path-dependent SHAP tasks."},{"name":"SHAP","description":"Reference implementation from the shap library (shap.TreeExplainer)."}]}],"n_values":[10000],"m_values":[100]},"intrusion_detection BG SHAP sweep_D":{"dataset":{"name":"intrusion_detection","n_samples":null,"n_features":121,"columns":[]},"models":[{"ensemble_type":"lightgbm","hyperparams":{"max_depth":6,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":9,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":15,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":18,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":21,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":15,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":15,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":6,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":9,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":21,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42}],"tasks":[{"name":"Background SHAP","approaches":[{"name":"WoodelfHD","description":"woodelf_for_high_depth"},{"name":"OriginalWoodelf","description":"woodelf.simple_woodelf \u2014 calculate_path_dependent_metric / calculate_background_metric."},{"name":"PLTreeSHAP + FastTreeSHAP","description":"PLTreeSHAP (pltreeshap.PLTreeExplainer) for background SHAP tasks; FastTreeSHAP (fasttreeshap.TreeExplainer) for path-dependent SHAP tasks."},{"name":"SHAP","description":"Reference implementation from the shap library (shap.TreeExplainer)."}]}],"n_values":[2984154],"m_values":[100]},"intrusion_detection BG IV sweep_D":{"dataset":{"name":"intrusion_detection","n_samples":null,"n_features":121,"columns":[]},"models":[{"ensemble_type":"lightgbm","hyperparams":{"max_depth":6,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":9,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":15,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":18,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":1,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":15,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":18,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":21,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":500},"random_state":42}],"tasks":[{"name":"Background SHAP Interactions","approaches":[{"name":"WoodelfHD","description":"woodelf_for_high_depth"},{"name":"OriginalWoodelf","description":"woodelf.simple_woodelf \u2014 calculate_path_dependent_metric / calculate_background_metric."},{"name":"PLTreeSHAP + FastTreeSHAP","description":"PLTreeSHAP (pltreeshap.PLTreeExplainer) for background SHAP tasks; FastTreeSHAP (fasttreeshap.TreeExplainer) for path-dependent SHAP tasks."},{"name":"SHAP","description":"Reference implementation from the shap library (shap.TreeExplainer)."}]}],"n_values":[10000],"m_values":[100]},"california_housing BG SHAP sweep_D":{"dataset":{"name":"california_housing","n_samples":20640,"n_features":8,"columns":[]},"models":[{"ensemble_type":"lightgbm","hyperparams":{"max_depth":6,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":9,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":15,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":18,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":21,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":25,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42}],"tasks":[{"name":"Background SHAP","approaches":[{"name":"WoodelfHD","description":"woodelf_for_high_depth"},{"name":"OriginalWoodelf","description":"woodelf.simple_woodelf \u2014 calculate_path_dependent_metric / calculate_background_metric."},{"name":"PLTreeSHAP + FastTreeSHAP","description":"PLTreeSHAP (pltreeshap.PLTreeExplainer) for background SHAP tasks; FastTreeSHAP (fasttreeshap.TreeExplainer) for path-dependent SHAP tasks."},{"name":"SHAP","description":"Reference implementation from the shap library (shap.TreeExplainer)."}]}],"n_values":[4128],"m_values":[100]},"california_housing BG IV sweep_D":{"dataset":{"name":"california_housing","n_samples":20640,"n_features":8,"columns":[]},"models":[{"ensemble_type":"lightgbm","hyperparams":{"max_depth":6,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":9,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":12,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":15,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":18,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":21,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":25,"n_estimators":100,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42},{"ensemble_type":"lightgbm","hyperparams":{"max_depth":25,"n_estimators":10,"num_leaves":2024,"colsample_bytree":0.8,"subsample":0.8,"subsample_freq":1,"learning_rate":0.1,"min_child_samples":5},"random_state":42}],"tasks":[{"name":"Background SHAP Interactions","approaches":[{"name":"WoodelfHD","description":"woodelf_for_high_depth"},{"name":"OriginalWoodelf","description":"woodelf.simple_woodelf \u2014 calculate_path_dependent_metric / calculate_background_metric."},{"name":"PLTreeSHAP + FastTreeSHAP","description":"PLTreeSHAP (pltreeshap.PLTreeExplainer) for background SHAP tasks; FastTreeSHAP (fasttreeshap.TreeExplainer) for path-dependent SHAP tasks."},{"name":"SHAP","description":"Reference implementation from the shap library (shap.TreeExplainer)."}]}],"n_values":[4128],"m_values":[100]}};
+    const SCORES = {"methods":["OriginalWoodelf","PLTreeSHAP + FastTreeSHAP","SHAP","WoodelfHD"],"overall":{"scores":{"WoodelfHD":87.93439936465599,"OriginalWoodelf":21.19545777272456,"PLTreeSHAP + FastTreeSHAP":21.15744650383848,"SHAP":11.938780202268674},"n":50},"by_mission":{"california_housing BG SHAP sweep_D":{"scores":{"WoodelfHD":95.73004181788976,"OriginalWoodelf":11.12206419430098,"PLTreeSHAP + FastTreeSHAP":34.46188590354492,"SHAP":38.0786483949912},"n":7},"intrusion_detection BG IV sweep_D":{"scores":{"WoodelfHD":71.59569210860208,"OriginalWoodelf":18.37455812547804,"PLTreeSHAP + FastTreeSHAP":38.811604224059735,"SHAP":0.0},"n":6},"fraud_detection BG SHAP sweep_D":{"scores":{"WoodelfHD":85.41049152050827,"OriginalWoodelf":25.186380087356145,"PLTreeSHAP + FastTreeSHAP":8.019213983348429,"SHAP":29.45400626606815},"n":6},"higgs BG SHAP sweep_D":{"scores":{"WoodelfHD":95.66327580284663,"OriginalWoodelf":30.38184401175194,"PLTreeSHAP + FastTreeSHAP":2.749920569414749,"SHAP":14.466490084023603},"n":6},"fraud_detection BG IV sweep_D":{"scores":{"WoodelfHD":79.74895777700245,"OriginalWoodelf":20.08106694914795,"PLTreeSHAP + FastTreeSHAP":19.99492785176888,"SHAP":0.0},"n":6},"intrusion_detection BG SHAP sweep_D":{"scores":{"WoodelfHD":90.60114885022301,"OriginalWoodelf":35.72160582477755,"PLTreeSHAP + FastTreeSHAP":18.105863789428632,"SHAP":11.144248874657507},"n":6},"california_housing BG IV sweep_D":{"scores":{"WoodelfHD":99.66972694820313,"OriginalWoodelf":14.530706380783743,"PLTreeSHAP + FastTreeSHAP":35.07192902930462,"SHAP":0.0},"n":7},"higgs BG IV sweep_D":{"scores":{"WoodelfHD":81.80069841917576,"OriginalWoodelf":16.95512743659416,"PLTreeSHAP + FastTreeSHAP":7.507739692309079,"SHAP":0.0},"n":6}}};
+    // =======================================================================
+    // Canonical scoring — the single source of truth for every score shown.
+    //
+    // This is a faithful port of html_generator._compute_scores().  Python
+    // computes the SCORES constant once (over all rows); this function
+    // recomputes the same thing in the browser over an arbitrary subset of
+    // rows, which is what the global Methods filter needs.  The two MUST agree
+    // exactly when given the same rows — tests/verification depend on it, so
+    // keep the two implementations in lockstep when either changes.
+    //
+    //   computeScores(rows, opts) -> {
+    //     methods:    [approach, ...]            sorted
+    //     overall:    { scores: {approach: avg}, n: nGroups } | null
+    //     by_mission: { missionName: { scores, n } }
+    //   }
+    //
+    // opts.removeFast — drop groups where every supported time is < 10 s.
+    //   Used only by the Filtered Score box; Python has no equivalent.
+    // =======================================================================
+    function computeScores(rows, opts) {
+      var removeFast = !!(opts && opts.removeFast);
+
+      // --- Group rows -------------------------------------------------------
+      // T is part of the key so a mission that sweeps ensemble size scores each
+      // size separately instead of averaging them into one group.  This mirrors
+      // the Python key exactly; leaving T out makes the filtered score disagree
+      // with the score summary on T-sweeping missions.
+      var groups = {}, groupKeys = [];
+      rows.forEach(function(r) {
+        if (!r.approach) return;
+        var key = [r.dataset, r.mission, r.task, r.n, r.m, r.D, r.T, r.ensemble].join('||');
+        var g = groups[key];
+        if (!g) {
+          g = groups[key] = { times: {}, notSupported: {}, mission: '', task: '' };
+          groupKeys.push(key);
+        }
+        if (r.not_supported || r.memory_crash || r.runtime_error) {
+          g.notSupported[r.approach] = true;
+        } else {
+          if (!g.times[r.approach]) g.times[r.approach] = [];
+          g.times[r.approach].push(r.running_time);
+        }
+        g.mission = r.mission;
+        g.task    = r.task;
+      });
+
+      // --- Score each group -------------------------------------------------
+      var runs = [];
+      var allMethods = {};
+
+      groupKeys.forEach(function(key) {
+        var g = groups[key];
+
+        // Mean time per approach (only approaches that recorded at least one time).
+        var timesByMethod = {}, timeKeys = [];
+        Object.keys(g.times).forEach(function(a) {
+          var ts = g.times[a];
+          if (!ts.length) return;
+          var sum = ts.reduce(function(x, y) { return x + y; }, 0);
+          timesByMethod[a] = sum / ts.length;
+          timeKeys.push(a);
+        });
+
+        var supported = {}, supportedKeys = [];
+        timeKeys.forEach(function(a) {
+          if (timesByMethod[a] > 0) { supported[a] = timesByMethod[a]; supportedKeys.push(a); }
+        });
+
+        var nsKeys = Object.keys(g.notSupported);
+
+        // Need at least 2 approaches total (timed or crashed) to form a
+        // comparison.  Note this counts timeKeys, NOT supportedKeys: an
+        // approach that recorded a non-crash time of 0 still counts toward the
+        // group size even though it gets no score.  Python does the same.
+        var inGroup = {};
+        timeKeys.forEach(function(a) { inGroup[a] = true; });
+        nsKeys.forEach(function(a) { inGroup[a] = true; });
+        if (Object.keys(inGroup).length < 2) return;
+
+        var scores = {};
+        if (supportedKeys.length) {
+          var winnerTime = Infinity;
+          supportedKeys.forEach(function(a) {
+            if (supported[a] < winnerTime) winnerTime = supported[a];
+          });
+          if (removeFast && supportedKeys.every(function(a) { return supported[a] < 10; })) {
+            return;
+          }
+          supportedKeys.forEach(function(a) {
+            scores[a] = (winnerTime / supported[a]) * 100.0;
+          });
+        }
+        nsKeys.forEach(function(a) { scores[a] = 0.0; });
+
+        Object.keys(scores).forEach(function(a) { allMethods[a] = true; });
+        runs.push({ mission: g.mission, task: g.task, scores: scores });
+      });
+
+      // --- Average over a set of runs ---------------------------------------
+      function avgScores(subset) {
+        if (!subset.length) return null;
+        var totals = {}, counts = {};
+        subset.forEach(function(run) {
+          Object.keys(run.scores).forEach(function(a) {
+            totals[a] = (totals[a] || 0.0) + run.scores[a];
+            counts[a] = (counts[a] || 0) + 1;
+          });
+        });
+        var out = {};
+        Object.keys(totals).forEach(function(a) { out[a] = totals[a] / counts[a]; });
+        return { scores: out, n: subset.length };
+      }
+
+      var byMission = {};
+      var missionNames = {};
+      runs.forEach(function(run) { missionNames[run.mission] = true; });
+      Object.keys(missionNames).forEach(function(mn) {
+        byMission[mn] = avgScores(runs.filter(function(run) { return run.mission === mn; }));
+      });
+
+      return {
+        methods: Object.keys(allMethods).sort(),
+        overall: avgScores(runs),
+        by_mission: byMission,
+      };
+    }
+    // Pre-compute unique values across ALL runs (used for conditional pie visibility).
+    function _allUnique(key) {
+      var seen = {};
+      DATA.forEach(function(r) { seen[String(r[key])] = true; });
+      return Object.keys(seen);
+    }
+    var _allUniqueM        = _allUnique('m');
+    var _allUniqueTask     = _allUnique('task');
+    var _allUniqueEnsemble = _allUnique('ensemble');
+    function methodLabel(name) { return name || 'unknown'; }
+    var _scoreColors = ['#2ca02c','#1f77b4','#ff7f0e','#9467bd','#8c564b','#e377c2'];
+
+    // -----------------------------------------------------------------------
+    // Global method filter
+    //
+    // ALL_METHODS never changes: it fixes the chip order and the colour each
+    // method keeps no matter what else is unchecked.  It starts from
+    // SCORES.methods, which lists only approaches that actually scored (i.e.
+    // met another approach in some group), then appends any approach that never
+    // formed a comparison — those still have runtimes to plot, and without them
+    // a single-method report would filter itself down to nothing.
+    //
+    // selectedMethods is what drives the page: scores, chart, tables and pies
+    // all read their rows through visibleRows().
+    // -----------------------------------------------------------------------
+    var ALL_METHODS = (function() {
+      var seen = {}, out = [];
+      (SCORES.methods || []).forEach(function(m) {
+        if (!seen[m]) { seen[m] = true; out.push(m); }
+      });
+      _allUnique('approach').sort().forEach(function(a) {
+        if (a && !seen[a]) { seen[a] = true; out.push(a); }
+      });
+      return out;
+    })();
+    var selectedMethods = ALL_METHODS.slice();
+    var CURRENT_SCORES  = null;   // computeScores(visibleRows()) — set by rerenderAll()
+
+    // Minimum methods that must stay checked for a score to exist at all.
+    var MIN_SELECTED = 2;
+
+    function isMethodSelected(approach) {
+      return selectedMethods.indexOf(approach) !== -1;
+    }
+
+    function visibleRows() {
+      return DATA.filter(function(r) { return isMethodSelected(r.approach); });
+    }
+
+    function methodColor(name) {
+      var idx = ALL_METHODS.indexOf(name);
+      return _scoreColors[idx >= 0 ? idx % _scoreColors.length : 0];
+    }
+    function fmtTime(s) {
+      if (s == null || isNaN(s)) return '?';
+      var abs = Math.abs(s);
+      if (abs < 60)         return s.toFixed(4) + ' s';
+      if (abs < 3600)       return (s / 60).toFixed(3) + ' min';
+      if (abs < 86400)      return (s / 3600).toFixed(3) + ' hr';
+      if (abs < 31536000)   return (s / 86400).toFixed(3) + ' days';
+      return (s / 31536000).toFixed(3) + ' yr';
+    }
+    function renderMethodBadge(m, val, maxScore) {
+      var win = val >= maxScore - 0.001;
+      var color = methodColor(m);
+      var ns = val === 0 && !win;
+      var label = methodLabel(m) + ': ' + (ns ? 'N/A' : val.toFixed(1) + (win ? ' \u2605' : ''));
+      return '<span class="msb-badge" style="background:' + color +
+             ';color:#fff;opacity:' + (win ? '1' : '0.7') + ';border:1px solid ' + color + '">' +
+             label + '</span>';
+    }
+
+    // -----------------------------------------------------------------------
+    // Method bar — the global filter, rendered once at the top of the page.
+    //
+    // SCORES (computed by Python over all rows) supplies the chip list and
+    // ordering; every score actually displayed is recomputed client-side by
+    // computeScores() so it tracks the selection.  With all chips checked the
+    // two agree exactly.
+    // -----------------------------------------------------------------------
+    function buildMethodBar() {
+      var el = document.getElementById('method-bar');
+      if (!el) return;
+      if (ALL_METHODS.length === 0) { el.style.display = 'none'; return; }
+
+      var html = '<span class="fr-label">Methods:</span><div class="filter-chips">';
+      ALL_METHODS.forEach(function(m) {
+        var color = methodColor(m);
+        html += '<label class="filter-chip" style="border-color:' + color + ';color:' + color + '">' +
+          '<input type="checkbox" class="gm-method-cb" value="' + m + '" checked ' +
+          'style="accent-color:' + color + '"> ' + methodLabel(m) + '</label>';
+      });
+      html += '</div>';
+      el.innerHTML = html;
+
+      document.querySelectorAll('.gm-method-cb').forEach(function(cb) {
+        cb.addEventListener('change', function() {
+          // Rebuild in ALL_METHODS order so colours and table rows stay stable.
+          var checked = {};
+          document.querySelectorAll('.gm-method-cb').forEach(function(c) {
+            if (c.checked) checked[c.value] = true;
+          });
+          selectedMethods = ALL_METHODS.filter(function(m) { return checked[m]; });
+          syncMethodBarLock();
+          rerenderAll();
+        });
+      });
+
+      syncMethodBarLock();
+    }
+
+    // A score needs at least two methods to compare, so once the selection is
+    // down to MIN_SELECTED the remaining chips lock rather than letting the
+    // whole page go blank.
+    function syncMethodBarLock() {
+      var atFloor = selectedMethods.length <= MIN_SELECTED;
+      document.querySelectorAll('.gm-method-cb').forEach(function(cb) {
+        var lock = atFloor && cb.checked;
+        cb.disabled = lock;
+        var chip = cb.parentElement;
+        if (chip) {
+          chip.classList.toggle('locked', lock);
+          if (lock) chip.title = 'At least ' + MIN_SELECTED + ' methods must stay selected';
+          else chip.removeAttribute('title');
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // Scoreboard
+    //
+    // buildScoreboard() lays out the DOM and wires the sliders exactly once —
+    // re-running it would reset every slider — while renderScoreSummary() and
+    // updateFilteredScore() redraw their own panels on each filter change.
+    // -----------------------------------------------------------------------
+    var SB_PARAMS = ['n', 'm', 'D', 'T'];
+    var sbVals = {}, sbState = {};
+
+    function scoreCell(scoresObj, methodName) {
+      if (!scoresObj || !scoresObj.scores) return '<td class="score-cell" style="color:#bbb">\u2014</td>';
+      var val = scoresObj.scores[methodName];
+      if (val === undefined) return '<td class="score-cell" style="color:#bbb">\u2014</td>';
+      var maxVal = Math.max.apply(null, Object.keys(scoresObj.scores).map(function(m){ return scoresObj.scores[m]; }));
+      var isWin = val >= maxVal - 0.001;
+      var isNs = val === 0 && !isWin;
+      var color = methodColor(methodName);
+      return '<td class="score-cell' + (isWin ? ' winner' : '') + '">' +
+             '<span style="color:' + color + (isNs ? ';opacity:0.5' : '') + '">' +
+             (isNs ? 'N/A' : val.toFixed(1) + (isWin ? ' \u2605' : '')) + '</span>' +
+             '</td>';
+    }
+
+    // Left panel of the scoreboard \u2014 redrawn whenever the method filter changes.
+    function renderScoreSummary() {
+      var el = document.getElementById('sb-left');
+      if (!el) return;
+
+      var overall = CURRENT_SCORES ? CURRENT_SCORES.overall : null;
+      var html = '<div class="scoreboard-title">Score Summary</div>';
+      if (!overall) {
+        html += '<p style="color:#adb5bd;font-size:0.83rem;margin:6px 0">No comparable runs '
+              + 'for the selected methods.</p>';
+        el.innerHTML = html;
+        return;
+      }
+
+      html += '<table class="score-table"><thead><tr>';
+      html += '<th></th><th>Overall (' + overall.n + ' runs)</th>';
+      html += '</tr></thead><tbody>';
+      ALL_METHODS.filter(isMethodSelected).forEach(function(m) {
+        html += '<tr><td class="team-name" style="color:' + methodColor(m) + '">' + methodLabel(m) + '</td>';
+        html += scoreCell(overall, m);
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      el.innerHTML = html;
+    }
+
+    function buildScoreboard() {
+      var el = document.getElementById('scoreboard');
+      if (!SCORES.overall) { el.style.display = 'none'; return; }
+
+      // --- Right: filter sliders + live filtered score ---
+      var slidersHtml = '<div class="scoreboard-title">Filtered Score</div><div class="sb-sliders">';
+      SB_PARAMS.forEach(function(p) {
+        var vals = getUnique(p);
+        var maxI = vals.length - 1;
+        slidersHtml +=
+          '<div class="ar-filter-group">' +
+          '<label>' + p + ':</label>' +
+          '<div class="dual-range-wrap">' +
+            '<div class="dual-range-slider">' +
+              '<div class="drs-track"></div>' +
+              '<div class="drs-fill" id="sb-drs-' + p + '-fill"></div>' +
+              '<input type="range" id="sb-drs-' + p + '-lo" min="0" max="' + maxI + '" value="0">' +
+              '<input type="range" id="sb-drs-' + p + '-hi" min="0" max="' + maxI + '" value="' + maxI + '">' +
+            '</div>' +
+            '<div class="drs-vals">' +
+              '<span id="sb-drs-' + p + '-lo-val">' + vals[0] + '</span>' +
+              '<span id="sb-drs-' + p + '-hi-val">' + vals[maxI] + '</span>' +
+            '</div>' +
+          '</div></div>';
+      });
+      slidersHtml += '</div>';
+      var sbTaskVals = getUnique('task');
+      slidersHtml += '<div class="filter-row"><span class="fr-label">Tasks:</span><div class="filter-chips">';
+      sbTaskVals.forEach(function(t) {
+        slidersHtml += '<label class="filter-chip"><input type="checkbox" class="sb-task-cb" value="' + t + '" checked> ' + taskDisplayName(t) + '</label>';
+      });
+      slidersHtml += '</div></div>';
+      slidersHtml += '<div class="filter-row"><label class="remove-fast-wrap"><input type="checkbox" id="sb-remove-fast"> Runtime &gt; 10s</label></div>';
+      slidersHtml += '<div id="sb-filtered-score" class="sb-filtered-score"></div>';
+
+      el.innerHTML =
+        '<div class="sb-left" id="sb-left"></div>' +
+        '<div class="sb-divider"></div>' +
+        '<div class="sb-right">' + slidersHtml + '</div>' +
+        '<div class="sb-note">\u2605\u2009The score for each run is: (winner\u2009time\u00a0/\u00a0my\u2009time)\u00a0\u00d7\u00a0100. The overall score is the average across all runs.</div>';
+
+      // --- Wire up slider logic ---
+      SB_PARAMS.forEach(function(p) {
+        sbVals[p]  = getUnique(p);
+        sbState[p] = { lo: 0, hi: sbVals[p].length - 1 };
+      });
+
+      SB_PARAMS.forEach(function(p) {
+        var loEl = document.getElementById('sb-drs-' + p + '-lo');
+        var hiEl = document.getElementById('sb-drs-' + p + '-hi');
+        function syncSbZIndex() {
+          loEl.style.zIndex = (parseInt(loEl.value) >= parseInt(loEl.max)) ? 3 : '';
+        }
+        loEl.addEventListener('input', function() {
+          if (parseInt(loEl.value) > parseInt(hiEl.value)) loEl.value = hiEl.value;
+          syncSbZIndex();
+          sbState[p].lo = parseInt(loEl.value);
+          sbState[p].hi = parseInt(hiEl.value);
+          document.getElementById('sb-drs-' + p + '-lo-val').textContent = sbVals[p][sbState[p].lo];
+          document.getElementById('sb-drs-' + p + '-hi-val').textContent = sbVals[p][sbState[p].hi];
+          updateSbFill(p);
+          updateFilteredScore();
+        });
+        hiEl.addEventListener('input', function() {
+          if (parseInt(hiEl.value) < parseInt(loEl.value)) hiEl.value = loEl.value;
+          syncSbZIndex();
+          sbState[p].lo = parseInt(loEl.value);
+          sbState[p].hi = parseInt(hiEl.value);
+          document.getElementById('sb-drs-' + p + '-lo-val').textContent = sbVals[p][sbState[p].lo];
+          document.getElementById('sb-drs-' + p + '-hi-val').textContent = sbVals[p][sbState[p].hi];
+          updateSbFill(p);
+          updateFilteredScore();
+        });
+        syncSbZIndex();
+        updateSbFill(p);
+      });
+
+      document.querySelectorAll('.sb-task-cb').forEach(function(cb) {
+        cb.addEventListener('change', updateFilteredScore);
+      });
+      var sbRmFastEl = document.getElementById('sb-remove-fast');
+      if (sbRmFastEl) sbRmFastEl.addEventListener('change', updateFilteredScore);
+    }
+
+    function updateSbFill(p) {
+      var n = sbVals[p].length;
+      var fill = document.getElementById('sb-drs-' + p + '-fill');
+      if (!fill || n <= 1) return;
+      var pct = 100 / (n - 1);
+      fill.style.left  = (sbState[p].lo * pct) + '%';
+      fill.style.width = ((sbState[p].hi - sbState[p].lo) * pct) + '%';
+    }
+
+    // Right panel of the scoreboard.  Method selection is applied up front via
+    // visibleRows(); the sliders and task chips narrow it further.
+    function updateFilteredScore() {
+      var el2 = document.getElementById('sb-filtered-score');
+      if (!el2) return;
+
+      var nLo = sbVals.n[sbState.n.lo], nHi = sbVals.n[sbState.n.hi];
+      var mLo = sbVals.m[sbState.m.lo], mHi = sbVals.m[sbState.m.hi];
+      var dLo = sbVals.D[sbState.D.lo], dHi = sbVals.D[sbState.D.hi];
+      var selTasks = [];
+      document.querySelectorAll('.sb-task-cb').forEach(function(cb) {
+        if (cb.checked) selTasks.push(cb.value);
+      });
+      var rmFastEl = document.getElementById('sb-remove-fast');
+      var removeFast = rmFastEl ? rmFastEl.checked : false;
+      var filtered = visibleRows().filter(function(r) {
+        return r.n >= nLo && r.n <= nHi && r.m >= mLo && r.m <= mHi && r.D >= dLo && r.D <= dHi &&
+               (selTasks.length === 0 || selTasks.indexOf(r.task) !== -1);
+      });
+      var result = computeScores(filtered, { removeFast: removeFast }).overall;
+      if (!result) {
+        el2.innerHTML = '<span style="color:#adb5bd;font-size:0.83rem">No comparable runs in range.</span>';
+        return;
+      }
+      var maxScore = Math.max.apply(null, Object.keys(result.scores).map(function(m){ return result.scores[m]; }));
+      var html = Object.keys(result.scores).sort().map(function(m) {
+        return renderMethodBadge(m, result.scores[m], maxScore);
+      }).join('<span class="msb-sep">vs</span>');
+      html += '<span style="color:#adb5bd;font-size:0.78rem;margin-left:6px">(' + result.n + ' runs)</span>';
+      el2.innerHTML = html;
+    }
+
+    function renderMissionScore(missionName) {
+      var el = document.getElementById('mission-score-banner');
+      var entry = ((CURRENT_SCORES && CURRENT_SCORES.by_mission) || {})[missionName];
+      if (!entry || !entry.scores) { el.innerHTML = ''; return; }
+
+      var maxScore = Math.max.apply(null, Object.keys(entry.scores).map(function(m){ return entry.scores[m]; }));
+      var badges = Object.keys(entry.scores).sort().map(function(m) {
+        return renderMethodBadge(m, entry.scores[m], maxScore);
+      });
+
+      el.innerHTML =
+        '<span class="msb-label">Mission Score:</span>' +
+        badges.join('<span class="msb-sep">vs</span>') +
+        '<span style="color:#adb5bd;font-size:0.78rem;margin-left:6px">avg of ' +
+        entry.n + ' run' + (entry.n > 1 ? 's' : '') + '</span>';
+    }
+
+    // -----------------------------------------------------------------------
+    // Helpers
+    // -----------------------------------------------------------------------
+    function taskDisplayName(t) {
+      if (t === 'background_shap')    return 'Background SHAP';
+      if (t === 'path_dependent_shap') return 'Path-Dependent SHAP';
+      return t;
+    }
+
+    function unique(arr) {
+      return [...new Set(arr)].sort(function(a, b) {
+        return typeof a === 'number' ? a - b : String(a).localeCompare(String(b));
+      });
+    }
+
+    function getUnique(key, subset) {
+      var src = subset !== undefined ? subset : DATA;
+      return unique(src.map(function(r) { return r[key]; }));
+    }
+
+    // -----------------------------------------------------------------------
+    // State
+    // -----------------------------------------------------------------------
+    var allDatasets = getUnique('dataset');
+    var state = {
+      dataset: allDatasets[0],
+      mission: null,
+    };
+
+    // -----------------------------------------------------------------------
+    // Cascading options helpers
+    // -----------------------------------------------------------------------
+    function rowsForDataset() {
+      return visibleRows().filter(function(r) { return r.dataset === state.dataset; });
+    }
+
+    function rowsForMission() {
+      return rowsForDataset().filter(function(r) { return r.mission === state.mission; });
+    }
+
+    // Built from the full DATA, not visibleRows(), so the Mission dropdown keeps
+    // a stable set of options as methods are toggled on and off.
+    function missionsForDataset() {
+      return getUnique('mission', DATA.filter(function(r) { return r.dataset === state.dataset; }));
+    }
+
+    // -----------------------------------------------------------------------
+    // Auto-detect x-axis from the current mission's data
+    // -----------------------------------------------------------------------
+    var X_LABELS = {
+      n: 'n \u2014 explain set size',
+      m: 'm \u2014 background size',
+      D: 'D \u2014 max tree depth',
+      T: 'T \u2014 number of trees',
+    };
+
+    function detectXParam(rows) {
+      var ns = getUnique('n', rows);
+      var ms = getUnique('m', rows);
+      var ds = getUnique('D', rows);
+      var ts = getUnique('T', rows);
+      if (ns.length > 1) return 'n';
+      if (ds.length > 1) return 'D';
+      if (ts.length > 1) return 'T';
+      if (ms.length > 1) return 'm';
+      return 'n';
+    }
+
+    // -----------------------------------------------------------------------
+    // Chart
+    // -----------------------------------------------------------------------
+    function buildTraces(rows, xp, yPos) {
+      var approaches = unique(rows.map(function(r) { return r.approach; }));
+      return approaches.map(function(app) {
+        // Include crash rows (at yPos) alongside normal rows so the line extends to them.
+        // Exclude not_supported rows — those remain in their own separate trace.
+        var appRows = rows
+          .filter(function(r) { return r.approach === app && !r.not_supported; })
+          .sort(function(a, b) { return a[xp] - b[xp]; });
+        if (!appRows.length) return null;
+
+        var label = methodLabel(appRows[0].approach);
+        var color = methodColor(appRows[0].approach);
+        return {
+          x: appRows.map(function(r) { return r[xp]; }),
+          y: appRows.map(function(r) {
+            return (r.memory_crash || r.runtime_error) ? yPos : r.running_time;
+          }),
+          error_y: {
+            type: 'data',
+            array: appRows.map(function(r) {
+              return (r.memory_crash || r.runtime_error || r.is_estimated) ? 0 : r.std_s;
+            }),
+            visible: true,
+          },
+          mode: 'lines+markers',
+          name: label,
+          line: { color: color },
+          marker: {
+            symbol: appRows.map(function(r) {
+              if (r.memory_crash) return 'triangle-down';
+              if (r.runtime_error) return 'x';
+              if (r.is_estimated) return 'circle-open';
+              return 'circle';
+            }),
+            size: appRows.map(function(r) {
+              return (r.memory_crash || r.runtime_error) ? 13 : 9;
+            }),
+            color: appRows.map(function(r) {
+              if (r.memory_crash) return '#d62728';
+              if (r.runtime_error) return '#ff7f0e';
+              return color;
+            }),
+          },
+          customdata: appRows.map(function(r) {
+            if (r.memory_crash) return 'Memory Crash';
+            if (r.runtime_error) return r.error_message ? 'Runtime Error: ' + r.error_message : 'Runtime Error';
+            var t = fmtTime(r.running_time);
+            if (r.is_estimated) {
+              t += '\u2009\u2605\u202festimated';
+              if (r.estimation_description) t += '<br><i>' + r.estimation_description + '</i>';
+            }
+            return t;
+          }),
+          hovertemplate:
+            '<b>' + label + '</b><br>' +
+            xp + ': %{x}<br>' +
+            'time: %{customdata}' +
+            '<extra></extra>',
+        };
+      });
+    }
+
+    function buildNotSupportedTraces(rows, xp, yPos) {
+      var approaches = unique(rows.map(function(r) { return r.approach; }));
+      var traces = [];
+      approaches.forEach(function(app) {
+        var nsRows = rows
+          .filter(function(r) { return r.approach === app && r.not_supported; })
+          .sort(function(a, b) { return a[xp] - b[xp]; });
+        if (!nsRows.length) return;
+        var color = methodColor(nsRows[0].approach);
+        var label = methodLabel(nsRows[0].approach) + ' \u2014 not supported';
+        traces.push({
+          x: nsRows.map(function(r) { return r[xp]; }),
+          y: nsRows.map(function() { return yPos; }),
+          mode: 'lines+markers',
+          name: label,
+          line: { dash: 'dash', color: color, width: 1.5 },
+          marker: { symbol: 'x', size: 11, color: color, line: { width: 2.5, color: color } },
+          hovertemplate: '<b>' + label + '</b><br>' + xp + ': %{x}<extra></extra>',
+        });
+      });
+      return traces;
+    }
+
+    function shouldUseLogScale(vals) {
+      var nums = vals.filter(function(v) { return v > 0; });
+      if (nums.length < 2) return false;
+      var mn = Math.min.apply(null, nums);
+      var mx = Math.max.apply(null, nums);
+      return mx / mn >= 20;
+    }
+
+    function renderChart(rows, xp) {
+      var xVals = getUnique(xp, rows);
+      var supportedRows = rows.filter(function(r) { return !r.not_supported && !r.memory_crash && !r.runtime_error; });
+      var yVals = supportedRows.map(function(r) { return r.running_time; }).filter(function(v) { return v > 0; });
+      var useLogX = shouldUseLogScale(xVals);
+      var useLogY = shouldUseLogScale(yVals);
+
+      var hasNotSupported = rows.some(function(r) { return r.not_supported; });
+      var hasMemoryCrash  = rows.some(function(r) { return r.memory_crash; });
+      var hasRuntimeError = rows.some(function(r) { return r.runtime_error; });
+      var hasSpecial = hasNotSupported || hasMemoryCrash || hasRuntimeError;
+      var yMax = yVals.length ? Math.max.apply(null, yVals) : 1;
+      var yMin = yVals.length ? Math.min.apply(null, yVals) : 0;
+      var yPos, yAxisRange;
+      if (useLogY) {
+        yPos = yMax * 100;
+        yAxisRange = [Math.log10(Math.max(yMin * 0.5, 1e-6)), Math.log10(yPos * 3)];
+      } else {
+        yPos = yMax * 1.35;
+        yAxisRange = hasSpecial ? [0, yMax * 1.7] : null;
+      }
+
+      var traces = buildTraces(rows, xp, yPos).filter(function(t) { return t !== null; });
+      if (hasNotSupported) {
+        traces = traces.concat(buildNotSupportedTraces(rows, xp, yPos));
+      }
+
+      var yAxis = { title: 'Time (s)', type: useLogY ? 'log' : 'linear' };
+      if (yAxisRange) yAxis.range = yAxisRange;
+
+      var layout = {
+        xaxis: { title: X_LABELS[xp] || xp, type: useLogX ? 'log' : 'linear' },
+        yaxis: yAxis,
+        legend: { title: { text: 'Method\u2003\u25cb=estimated\u2003\u25bc/\u00d7=crash' } },
+        template: 'plotly_white',
+        margin: { t: 30, r: 20, l: 70, b: 55 },
+        height: 460,
+      };
+      Plotly.react('chart', traces, layout, { displayModeBar: false });
+    }
+
+    window.addEventListener('resize', function() {
+      var el = document.getElementById('chart');
+      if (el && el.data) { Plotly.Plots.resize(el); }
+    });
+
+    // -----------------------------------------------------------------------
+    // Table
+    // -----------------------------------------------------------------------
+    function renderTable(rows, xp) {
+      var el = document.getElementById('data-table');
+      if (rows.length === 0) {
+        el.innerHTML = '<p>No data matches the current selection.</p>';
+        return;
+      }
+
+      var xVals     = getUnique(xp, rows);
+      var approaches = getUnique('approach', rows);
+
+      // index[approach][xVal] = {t, est, ns, mc, re}
+      var index = {};
+      rows.forEach(function(r) {
+        if (!index[r.approach]) index[r.approach] = {};
+        index[r.approach][r[xp]] = { t: r.running_time, est: r.is_estimated, ns: r.not_supported, mc: r.memory_crash, re: r.runtime_error };
+      });
+
+      var html = '<table><thead><tr><th>Approach</th>';
+      xVals.forEach(function(v) { html += '<th>' + xp + '\u202f=\u202f' + v + '</th>'; });
+      html += '</tr></thead><tbody>';
+
+      approaches.forEach(function(app) {
+        html += '<tr><td class="app-name">' + app + '</td>';
+        xVals.forEach(function(v) {
+          var cell = (index[app] || {})[v];
+          if (cell !== undefined) {
+            if (cell.ns || cell.mc || cell.re) {
+              html += '<td class="missing">N/A</td>';
+            } else {
+              var val = fmtTime(cell.t);
+              html += '<td class="' + (cell.est ? 'estimated' : '') + '">'
+                    + val + (cell.est ? '*' : '') + '</td>';
+            }
+          } else {
+            html += '<td class="missing">\u2014</td>';
+          }
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      el.innerHTML = html;
+    }
+
+    // -----------------------------------------------------------------------
+    // Model card helper (called by the depth/variant select box)
+    // -----------------------------------------------------------------------
+    function updateModelCard(uid) {
+      var data = (window._modelRegistry || {})[uid];
+      if (!data) return;
+      var sel = document.getElementById(uid + '-sel');
+      if (!sel) return;
+      var item = data[parseInt(sel.value, 10)];
+      if (!item) return;
+      Object.keys(item.varying).forEach(function(k) {
+        var cell = document.getElementById(uid + '-v-' + k);
+        if (cell) cell.textContent = item.varying[k];
+      });
+      var tEl  = document.getElementById(uid + '-T');
+      var lEl  = document.getElementById(uid + '-L');
+      var tlEl = document.getElementById(uid + '-TL');
+      if (tEl)  tEl.textContent  = item.T  != null ? item.T            : '\u2014';
+      if (lEl)  lEl.textContent  = item.L  != null ? item.L.toFixed(1) : '\u2014';
+      if (tlEl) tlEl.textContent = (item.T != null && item.L != null)
+                                     ? Math.round(item.T * item.L) : '\u2014';
+    }
+
+    // -----------------------------------------------------------------------
+    // Details panel
+    // -----------------------------------------------------------------------
+    function renderDetails(missionName, rows) {
+      var el = document.getElementById('mission-details-content');
+      var m = MISSION_META[missionName];
+      if (!m) { el.innerHTML = '<p style="color:#888;font-size:0.85rem">No metadata available.</p>'; return; }
+
+      var html = '';
+
+      // --- Dataset card ---
+      var ds = m.dataset || {};
+      html += '<div class="detail-card">';
+      html += '<h3>Dataset</h3>';
+      html += '<dl>';
+      html += '<dt>Name</dt><dd>' + (ds.name || '\u2014') + '</dd>';
+      html += '<dt>Rows</dt><dd>' + (ds.n_samples != null ? ds.n_samples.toLocaleString() : '\u2014') + '</dd>';
+      html += '<dt>Features</dt><dd>' + (ds.n_features != null ? ds.n_features : '\u2014') + '</dd>';
+      if (ds.columns && ds.columns.length) {
+        var shown = ds.columns.slice(0, 10);
+        var extra = ds.columns.length - shown.length;
+        html += '<dt>Feature names</dt><dd>' + shown.join(', ') + (extra > 0 ? ' \u2026 +' + extra + ' more' : '') + '</dd>';
+      }
+      html += '</dl>';
+      html += '</div>';
+
+      // --- Model(s) card ---
+      var models = m.models || [];
+      html += '<div class="detail-card">';
+      html += '<h3>Models</h3>';
+
+      // Reset registry so stale UIDs from a previous mission don't linger
+      window._modelRegistry = {};
+
+      // Group models by ensemble_type so each type gets one card
+      var byEnsemble = {}, ensembleOrder = [];
+      models.forEach(function(mod) {
+        var et = mod.ensemble_type || 'unknown';
+        if (!byEnsemble[et]) { byEnsemble[et] = []; ensembleOrder.push(et); }
+        byEnsemble[et].push(mod);
+      });
+
+      ensembleOrder.forEach(function(et) {
+        var mods = byEnsemble[et];
+        var allKeys = Object.keys(mods[0].hyperparams || {});
+
+        // Split params into shared (same value across all models) vs varying
+        var sharedParams = {}, varyingKeys = [];
+        allKeys.forEach(function(k) {
+          var vals = mods.map(function(mod) { return String((mod.hyperparams || {})[k]); });
+          if (vals.every(function(v) { return v === vals[0]; })) {
+            sharedParams[k] = (mods[0].hyperparams || {})[k];
+          } else {
+            varyingKeys.push(k);
+          }
+        });
+
+        html += '<dl>';
+        html += '<dt>Type</dt><dd>' + et + '</dd>';
+        Object.keys(sharedParams).forEach(function(k) {
+          html += '<dt>' + k + '</dt><dd>' + sharedParams[k] + '</dd>';
+        });
+
+        if (mods.length > 1 && varyingKeys.length > 0) {
+          // Multi-model group: show a select for the varying params
+          var uid = 'mcard-' + et.replace(/\W/g, '') + '-' + Date.now();
+
+          // Pre-compute T/L for each model by matching rows on D or index
+          var modelData = mods.map(function(mod, i) {
+            var hp = mod.hyperparams || {};
+            var label = varyingKeys.map(function(k) { return k + '=' + hp[k]; }).join(', ');
+            var targetD = hp['max_depth'];
+            var matchRows = (rows || []).filter(function(r) { return r.ensemble === et; });
+            var mr = null;
+            if (targetD != null) {
+              mr = matchRows.find(function(r) { return r.D === targetD; });
+              if (!mr) mr = matchRows.reduce(function(best, r) {
+                return (!best || Math.abs(r.D - targetD) < Math.abs(best.D - targetD)) ? r : best;
+              }, null);
+            } else {
+              mr = matchRows[i] || null;
+            }
+            return {
+              label: label,
+              varying: varyingKeys.reduce(function(acc, k) { acc[k] = hp[k]; return acc; }, {}),
+              T: mr ? mr.T : null,
+              L: mr ? mr.L : null,
+            };
+          });
+          window._modelRegistry[uid] = modelData;
+
+          // Varying-param display rows (value updates when select changes)
+          varyingKeys.forEach(function(k) {
+            html += '<dt>' + k + '</dt><dd id="' + uid + '-v-' + k + '">'
+                  + (mods[0].hyperparams || {})[k] + '</dd>';
+          });
+          html += '<dt>\u25bc model</dt><dd>'
+                + '<select id="' + uid + '-sel" '
+                + 'onchange="updateModelCard(\'' + uid + '\')" '
+                + 'style="font-size:0.8rem;padding:2px 6px;border-radius:4px;border:1px solid #ccc">';
+          modelData.forEach(function(md, i) {
+            html += '<option value="' + i + '">' + md.label + '</option>';
+          });
+          html += '</select></dd>';
+          html += '<dt>trees (T)</dt><dd id="' + uid + '-T">\u2014</dd>';
+          html += '<dt>avg leaves/tree (L)</dt><dd id="' + uid + '-L">\u2014</dd>';
+          html += '<dt>total leaves</dt><dd id="' + uid + '-TL">\u2014</dd>';
+
+        } else {
+          // Single model — find the one matching row
+          var sampleRow = (rows || []).find(function(r) { return r.ensemble === et; });
+          if (sampleRow) {
+            html += '<dt>trees (T)</dt><dd>' + sampleRow.T + '</dd>';
+            html += '<dt>avg leaves/tree (L)</dt><dd>' + sampleRow.L.toFixed(1) + '</dd>';
+            html += '<dt>total leaves</dt><dd>' + Math.round(sampleRow.T * sampleRow.L) + '</dd>';
+          }
+        }
+
+        html += '</dl>';
+      });
+
+      html += '</div>';
+
+      // --- Task & approaches card ---
+      var tasks = m.tasks || [];
+      html += '<div class="detail-card">';
+      html += '<h3>Task &amp; Approaches</h3>';
+      tasks.forEach(function(t) {
+        html += '<p style="font-size:0.85rem;font-weight:600;color:#1f3a5f;margin:6px 0 4px">' + t.name + '</p>';
+        (t.approaches || []).forEach(function(a) {
+          html += '<div class="approach-row">'
+                + '<span class="aname">' + a.name + '</span>'
+                + (a.description ? '<span class="adesc">\u2014 ' + a.description + '</span>' : '')
+                + '</div>';
+        });
+      });
+      html += '</div>';
+
+      // --- Sweep card ---
+      html += '<div class="detail-card">';
+      html += '<h3>Mission Sweep</h3>';
+      html += '<dl>';
+      html += '<dt>n values</dt><dd>' + (m.n_values || []).join(', ') + '</dd>';
+      html += '<dt>m values</dt><dd>' + (m.m_values || []).join(', ') + '</dd>';
+      html += '</dl>';
+      html += '</div>';
+
+      el.innerHTML = html;
+      // Populate the model select cards with the first-option values
+      Object.keys(window._modelRegistry || {}).forEach(function(uid) {
+        updateModelCard(uid);
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // Main render
+    // -----------------------------------------------------------------------
+    function render() {
+      var rows = rowsForMission();
+
+      renderDetails(state.mission, rows);
+      renderMissionScore(state.mission);
+
+      if (rows.length === 0) {
+        Plotly.react('chart', [], { title: 'No data for this selection', template: 'plotly_white' }, { displayModeBar: false });
+        document.getElementById('data-table').innerHTML = '<p>No data matches the current selection.</p>';
+        return;
+      }
+
+      var xp = detectXParam(rows);
+      renderChart(rows, xp);
+      renderTable(rows, xp);
+    }
+
+    // -----------------------------------------------------------------------
+    // Select population helpers
+    // -----------------------------------------------------------------------
+    function populateSelect(id, values, current) {
+      var el = document.getElementById(id);
+      el.innerHTML = '';
+      values.forEach(function(v) {
+        var opt = document.createElement('option');
+        opt.value = v;
+        opt.text  = String(v);
+        if (String(v) === String(current)) opt.selected = true;
+        el.appendChild(opt);
+      });
+      // Return the actually-selected value (first if current wasn't in list).
+      return el.options[el.selectedIndex] ? el.options[el.selectedIndex].value : (values[0] || null);
+    }
+
+    function refreshMissionSelect() {
+      var missions = missionsForDataset();
+      if (missions.indexOf(state.mission) === -1) state.mission = missions[0] || null;
+      populateSelect('ctrl-mission', missions, state.mission);
+      state.mission = missions.indexOf(state.mission) !== -1 ? state.mission : (missions[0] || null);
+    }
+
+    // -----------------------------------------------------------------------
+    // Controls
+    // -----------------------------------------------------------------------
+    populateSelect('ctrl-dataset', allDatasets, state.dataset);
+    refreshMissionSelect();
+
+    document.getElementById('ctrl-dataset').addEventListener('change', function(e) {
+      state.dataset = e.target.value;
+      refreshMissionSelect();
+      render();
+    });
+    document.getElementById('ctrl-mission').addEventListener('change', function(e) {
+      state.mission = e.target.value;
+      render();
+    });
+
+    // -----------------------------------------------------------------------
+    // All-results table — dual-range slider filters
+    // -----------------------------------------------------------------------
+    var AR_PARAMS  = ['n', 'm', 'D', 'T'];
+
+    var arVals  = {};   // param -> sorted unique value array
+    var arState = {};   // param -> {lo: idx, hi: idx}
+
+    function buildDualSliders() {
+      AR_PARAMS.forEach(function(p) {
+        arVals[p]  = getUnique(p);
+        arState[p] = { lo: 0, hi: arVals[p].length - 1 };
+      });
+
+      var html = '';
+      AR_PARAMS.forEach(function(p) {
+        var vals = arVals[p];
+        var maxI = vals.length - 1;
+        html +=
+          '<div class="ar-filter-group">' +
+          '<label>' + p + ':</label>' +
+          '<div class="dual-range-wrap">' +
+            '<div class="dual-range-slider">' +
+              '<div class="drs-track"></div>' +
+              '<div class="drs-fill" id="drs-' + p + '-fill"></div>' +
+              '<input type="range" id="drs-' + p + '-lo" min="0" max="' + maxI + '" value="0">' +
+              '<input type="range" id="drs-' + p + '-hi" min="0" max="' + maxI + '" value="' + maxI + '">' +
+            '</div>' +
+            '<div class="drs-vals">' +
+              '<span id="drs-' + p + '-lo-val">' + vals[0] + '</span>' +
+              '<span id="drs-' + p + '-hi-val">' + vals[maxI] + '</span>' +
+            '</div>' +
+          '</div>' +
+          '</div>';
+      });
+
+      var arTaskVals = getUnique('task');
+      html += '<div class="ar-filter-group"><span class="fr-label">Tasks:</span><div class="filter-chips">';
+      arTaskVals.forEach(function(t) {
+        html += '<label class="filter-chip"><input type="checkbox" class="ar-task-cb" value="' + t + '" checked> ' + taskDisplayName(t) + '</label>';
+      });
+      html += '</div></div>';
+
+      var arDatasetVals = getUnique('dataset');
+      html += '<div class="ar-filter-group"><span class="fr-label">Datasets:</span><div class="filter-chips">';
+      arDatasetVals.forEach(function(d) {
+        html += '<label class="filter-chip"><input type="checkbox" class="ar-dataset-cb" value="' + d + '" checked> ' + d + '</label>';
+      });
+      html += '</div></div>';
+
+      var arEnsembleVals = getUnique('ensemble');
+      html += '<div class="ar-filter-group"><span class="fr-label">Ensembles:</span><div class="filter-chips">';
+      arEnsembleVals.forEach(function(e) {
+        html += '<label class="filter-chip"><input type="checkbox" class="ar-ensemble-cb" value="' + e + '" checked> ' + e + '</label>';
+      });
+      html += '</div></div>';
+
+      // Options are filled by refreshWinnerSelect() so they track the method filter.
+      html += '<div class="ar-filter-group"><label style="font-weight:600;color:#495057;white-space:nowrap">Winner:</label>';
+      html += '<select id="ar-winner-sel" style="border:1px solid #ced4da;border-radius:4px;padding:3px 7px;font-size:0.84rem;background:#fff;cursor:pointer">';
+      html += '</select></div>';
+
+      html += '<div class="ar-filter-group"><label class="remove-fast-wrap"><input type="checkbox" id="ar-remove-fast"> Runtime &gt; 10s</label></div>';
+      document.getElementById('ar-filters').innerHTML = html;
+
+      document.querySelectorAll('.ar-task-cb').forEach(function(cb) {
+        cb.addEventListener('change', renderAllResultsTable);
+      });
+      document.querySelectorAll('.ar-dataset-cb').forEach(function(cb) {
+        cb.addEventListener('change', renderAllResultsTable);
+      });
+      document.querySelectorAll('.ar-ensemble-cb').forEach(function(cb) {
+        cb.addEventListener('change', renderAllResultsTable);
+      });
+      var arWinnerEl = document.getElementById('ar-winner-sel');
+      if (arWinnerEl) arWinnerEl.addEventListener('change', renderAllResultsTable);
+      var arRmFastEl = document.getElementById('ar-remove-fast');
+      if (arRmFastEl) arRmFastEl.addEventListener('change', renderAllResultsTable);
+
+      AR_PARAMS.forEach(function(p) {
+        var loEl = document.getElementById('drs-' + p + '-lo');
+        var hiEl = document.getElementById('drs-' + p + '-hi');
+        function syncZIndex() {
+          var lo = parseInt(loEl.value);
+          var max = parseInt(loEl.max);
+          // Raise lo above hi only when both handles are at the right end.
+          // hi sits on top naturally (DOM order), which is correct for every
+          // other position — including both-at-zero — so the user can drag it
+          // right.  The one exception is both-at-max: there hi would block lo
+          // from being dragged left, so we flip the stacking order.
+          loEl.style.zIndex = (lo >= max) ? 3 : '';
+        }
+        loEl.addEventListener('input', function() {
+          if (parseInt(loEl.value) > parseInt(hiEl.value)) loEl.value = hiEl.value;
+          syncZIndex();
+          onSliderChange(p);
+        });
+        hiEl.addEventListener('input', function() {
+          if (parseInt(hiEl.value) < parseInt(loEl.value)) hiEl.value = loEl.value;
+          syncZIndex();
+          onSliderChange(p);
+        });
+        syncZIndex();
+        updateFill(p);
+      });
+    }
+
+    function onSliderChange(p) {
+      var lo = parseInt(document.getElementById('drs-' + p + '-lo').value);
+      var hi = parseInt(document.getElementById('drs-' + p + '-hi').value);
+      arState[p] = { lo: lo, hi: hi };
+      document.getElementById('drs-' + p + '-lo-val').textContent = arVals[p][lo];
+      document.getElementById('drs-' + p + '-hi-val').textContent = arVals[p][hi];
+      updateFill(p);
+      renderAllResultsTable();
+    }
+
+    function updateFill(p) {
+      var n = arVals[p].length;
+      var fill = document.getElementById('drs-' + p + '-fill');
+      if (!fill) return;
+      if (n <= 1) { fill.style.left = '0%'; fill.style.width = '100%'; return; }
+      var pct = 100 / (n - 1);
+      fill.style.left  = (arState[p].lo * pct) + '%';
+      fill.style.width = ((arState[p].hi - arState[p].lo) * pct) + '%';
+    }
+
+    var _arRunKeys = [];
+    var _arRunMap  = {};
+    var _arMethods = [];
+
+    function downloadAllResultsCSV() {
+      var BASE_COLS = ['Dataset', 'Task', 'Mission', 'n', 'm', 'D', 'T', 'L', 'F', 'Ensemble'];
+      var headers = BASE_COLS.concat(_arMethods.map(function(m) { return methodLabel(m); }));
+
+      function csvCell(val) {
+        var s = String(val == null ? '' : val);
+        if (s.indexOf(',') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      var lines = [headers.map(csvCell).join(',')];
+      _arRunKeys.forEach(function(k) {
+        var run = _arRunMap[k];
+        var row = [run.dataset, run.task, run.mission,
+                   run.n, run.m, run.D, run.T,
+                   run.L != null ? run.L.toFixed(1) : '',
+                   run.F, run.ensemble];
+        _arMethods.forEach(function(m) {
+          var cell = run.methods[m];
+          if (!cell) row.push('');
+          else if (cell.ns || cell.mc || cell.re) row.push('N/A');
+          else row.push(cell.est ? cell.t.toFixed(4) + '*' : cell.t.toFixed(4));
+        });
+        lines.push(row.map(csvCell).join(','));
+      });
+
+      var csv = lines.join('\n');
+      var blob = new Blob([csv], { type: 'text/csv' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'results.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function renderAllResultsTable() {
+      var selArTasks = [];
+      document.querySelectorAll('.ar-task-cb').forEach(function(cb) {
+        if (cb.checked) selArTasks.push(cb.value);
+      });
+      var selDatasets = [];
+      document.querySelectorAll('.ar-dataset-cb').forEach(function(cb) {
+        if (cb.checked) selDatasets.push(cb.value);
+      });
+      var selEnsembles = [];
+      document.querySelectorAll('.ar-ensemble-cb').forEach(function(cb) {
+        if (cb.checked) selEnsembles.push(cb.value);
+      });
+      var arWinnerMethod = document.getElementById('ar-winner-sel') ? document.getElementById('ar-winner-sel').value : 'all';
+      var arRmFast = document.getElementById('ar-remove-fast') ? document.getElementById('ar-remove-fast').checked : false;
+
+      // Filter individual rows by param ranges, task, dataset, and ensemble
+      var filtered = visibleRows().filter(function(r) {
+        if (!AR_PARAMS.every(function(p) {
+          return r[p] >= arVals[p][arState[p].lo] && r[p] <= arVals[p][arState[p].hi];
+        })) return false;
+        if (selArTasks.length > 0 && selArTasks.indexOf(r.task) === -1) return false;
+        if (selDatasets.length > 0 && selDatasets.indexOf(r.dataset) === -1) return false;
+        if (selEnsembles.length > 0 && selEnsembles.indexOf(r.ensemble) === -1) return false;
+        return true;
+      });
+
+      // Group by run: one row per (dataset, mission, task, n, m, D, T, ensemble).
+      // T belongs in the key — without it a mission that sweeps ensemble size
+      // collapses distinct runs into one row (and the run count stops matching
+      // the score's).  Same key as computeScores().
+      var runKeys = [];
+      var runMap = {};
+      filtered.forEach(function(r) {
+        var k = [r.dataset, r.mission, r.task, r.n, r.m, r.D, r.T, r.ensemble].join('||');
+        if (!runMap[k]) {
+          runMap[k] = { dataset: r.dataset, mission: r.mission, task: r.task,
+                        n: r.n, m: r.m, D: r.D, T: r.T, L: r.L, F: r.F,
+                        ensemble: r.ensemble, methods: {} };
+          runKeys.push(k);
+        }
+        runMap[k].methods[r.approach] = { t: r.running_time, est: r.is_estimated,
+                                           ns: r.not_supported, mc: r.memory_crash, re: r.runtime_error };
+      });
+
+      // Apply winner filter: keep only runs where arWinnerMethod has the lowest valid time
+      if (arWinnerMethod !== 'all') {
+        runKeys = runKeys.filter(function(k) {
+          var mths = runMap[k].methods;
+          var winnerCell = mths[arWinnerMethod];
+          if (!winnerCell || winnerCell.ns || winnerCell.mc || winnerCell.re) return false;
+          var winnerTime = winnerCell.t;
+          return Object.keys(mths).every(function(m) {
+            if (m === arWinnerMethod) return true;
+            var c = mths[m];
+            if (c.ns || c.mc || c.re) return true; // crashed methods don't count against winner
+            return winnerTime <= c.t;
+          });
+        });
+      }
+
+      // Apply remove-fast filter at run level: skip runs where all valid times < 10 s
+      if (arRmFast) {
+        runKeys = runKeys.filter(function(k) {
+          var mths = runMap[k].methods;
+          return !Object.keys(mths).every(function(m) {
+            var c = mths[m];
+            return c.ns || c.mc || c.re || c.t < 10;
+          });
+        });
+      }
+
+      // Determine methods present in the (filtered) runs, sorted
+      var methodSet = {};
+      runKeys.forEach(function(k) {
+        Object.keys(runMap[k].methods).forEach(function(m) { methodSet[m] = true; });
+      });
+      var methods = Object.keys(methodSet).sort();
+
+      var BASE_COLS = ['#', 'Dataset', 'Task', 'Mission', 'n', 'm', 'D', 'T', 'L', 'F', 'Ensemble'];
+      var html = '<table><thead><tr>';
+      BASE_COLS.forEach(function(h) { html += '<th>' + h + '</th>'; });
+      methods.forEach(function(m) { html += '<th>' + methodLabel(m) + '</th>'; });
+      html += '</tr></thead><tbody>';
+
+      runKeys.forEach(function(k, idx) {
+        var run = runMap[k];
+        html += '<tr>';
+        html += '<td>' + (idx + 1) + '</td>';
+        html += '<td>' + run.dataset + '</td>';
+        html += '<td>' + run.task + '</td>';
+        html += '<td>' + run.mission + '</td>';
+        html += '<td>' + run.n + '</td>';
+        html += '<td>' + run.m + '</td>';
+        html += '<td>' + run.D + '</td>';
+        html += '<td>' + run.T + '</td>';
+        html += '<td>' + (run.L != null ? run.L.toFixed(1) : '\u2014') + '</td>';
+        html += '<td>' + run.F + '</td>';
+        html += '<td>' + run.ensemble + '</td>';
+        methods.forEach(function(m) {
+          var cell = run.methods[m];
+          if (!cell) {
+            html += '<td class="missing">\u2014</td>';
+          } else if (cell.ns || cell.mc || cell.re) {
+            html += '<td class="missing">N/A</td>';
+          } else {
+            html += '<td class="time-cell' + (cell.est ? ' estimated' : '') + '">'
+                  + fmtTime(cell.t) + (cell.est ? '*' : '') + '</td>';
+          }
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      document.getElementById('all-results-table').innerHTML = html;
+      _arRunKeys = runKeys;
+      _arRunMap  = runMap;
+      _arMethods = methods;
+    }
+
+    // -----------------------------------------------------------------------
+    // Analytics section
+    // -----------------------------------------------------------------------
+    var _anaVals = {}, _anaState = {};
+    var _ANA_PARAMS = ['n', 'm', 'D', 'T'];
+
+    function _anaUpdateFill(p) {
+      var n = _anaVals[p].length;
+      var fill = document.getElementById('ana-drs-' + p + '-fill');
+      if (!fill) return;
+      if (n <= 1) { fill.style.left = '0%'; fill.style.width = '100%'; return; }
+      var pct = 100 / (n - 1);
+      fill.style.left  = (_anaState[p].lo * pct) + '%';
+      fill.style.width = ((_anaState[p].hi - _anaState[p].lo) * pct) + '%';
+    }
+
+    function buildAnaFilters() {
+      _ANA_PARAMS.forEach(function(p) {
+        _anaVals[p]  = getUnique(p);
+        _anaState[p] = { lo: 0, hi: _anaVals[p].length - 1 };
+      });
+
+      var html = '';
+
+      // n / m / D dual-range sliders
+      _ANA_PARAMS.forEach(function(p) {
+        var vals = _anaVals[p];
+        var maxI = vals.length - 1;
+        html +=
+          '<div class="ar-filter-group">' +
+          '<label>' + p + ':</label>' +
+          '<div class="dual-range-wrap">' +
+            '<div class="dual-range-slider">' +
+              '<div class="drs-track"></div>' +
+              '<div class="drs-fill" id="ana-drs-' + p + '-fill"></div>' +
+              '<input type="range" id="ana-drs-' + p + '-lo" min="0" max="' + maxI + '" value="0">' +
+              '<input type="range" id="ana-drs-' + p + '-hi" min="0" max="' + maxI + '" value="' + maxI + '">' +
+            '</div>' +
+            '<div class="drs-vals">' +
+              '<span id="ana-drs-' + p + '-lo-val">' + vals[0] + '</span>' +
+              '<span id="ana-drs-' + p + '-hi-val">' + vals[maxI] + '</span>' +
+            '</div>' +
+          '</div></div>';
+      });
+
+      // Task chips
+      var taskVals = getUnique('task');
+      html += '<div class="ar-filter-group"><span class="fr-label">Tasks:</span><div class="filter-chips">';
+      taskVals.forEach(function(t) {
+        html += '<label class="filter-chip"><input type="checkbox" class="ana-task-cb" value="' + t + '" checked> ' + taskDisplayName(t) + '</label>';
+      });
+      html += '</div></div>';
+
+      // Dataset chips
+      var dsVals = getUnique('dataset');
+      html += '<div class="ar-filter-group"><span class="fr-label">Datasets:</span><div class="filter-chips">';
+      dsVals.forEach(function(d) {
+        html += '<label class="filter-chip"><input type="checkbox" class="ana-dataset-cb" value="' + d + '" checked> ' + d + '</label>';
+      });
+      html += '</div></div>';
+
+      // Winner dropdown — options filled by refreshWinnerSelect()
+      html += '<div class="ar-filter-group"><label style="font-weight:600;color:#495057;white-space:nowrap">Winner:</label>';
+      html += '<select id="ana-winner-sel" style="border:1px solid #ced4da;border-radius:4px;padding:3px 7px;font-size:0.84rem;background:#fff;cursor:pointer">';
+      html += '</select></div>';
+
+      document.getElementById('ana-filters').innerHTML = html;
+
+      // Wire sliders
+      _ANA_PARAMS.forEach(function(p) {
+        var loEl = document.getElementById('ana-drs-' + p + '-lo');
+        var hiEl = document.getElementById('ana-drs-' + p + '-hi');
+        function syncZ() { loEl.style.zIndex = (parseInt(loEl.value) >= parseInt(loEl.max)) ? 3 : ''; }
+        loEl.addEventListener('input', function() {
+          if (parseInt(loEl.value) > parseInt(hiEl.value)) loEl.value = hiEl.value;
+          syncZ();
+          _anaState[p].lo = parseInt(loEl.value);
+          _anaState[p].hi = parseInt(hiEl.value);
+          document.getElementById('ana-drs-' + p + '-lo-val').textContent = _anaVals[p][_anaState[p].lo];
+          document.getElementById('ana-drs-' + p + '-hi-val').textContent = _anaVals[p][_anaState[p].hi];
+          _anaUpdateFill(p);
+          renderAnalytics();
+        });
+        hiEl.addEventListener('input', function() {
+          if (parseInt(hiEl.value) < parseInt(loEl.value)) hiEl.value = loEl.value;
+          syncZ();
+          _anaState[p].lo = parseInt(loEl.value);
+          _anaState[p].hi = parseInt(hiEl.value);
+          document.getElementById('ana-drs-' + p + '-lo-val').textContent = _anaVals[p][_anaState[p].lo];
+          document.getElementById('ana-drs-' + p + '-hi-val').textContent = _anaVals[p][_anaState[p].hi];
+          _anaUpdateFill(p);
+          renderAnalytics();
+        });
+        syncZ();
+        _anaUpdateFill(p);
+      });
+
+      document.querySelectorAll('.ana-task-cb').forEach(function(cb) {
+        cb.addEventListener('change', renderAnalytics);
+      });
+      document.querySelectorAll('.ana-dataset-cb').forEach(function(cb) {
+        cb.addEventListener('change', renderAnalytics);
+      });
+      var anaWinEl = document.getElementById('ana-winner-sel');
+      if (anaWinEl) anaWinEl.addEventListener('change', renderAnalytics);
+    }
+
+    function getAnaFilteredRuns() {
+      var selTasks = [];
+      document.querySelectorAll('.ana-task-cb').forEach(function(cb) {
+        if (cb.checked) selTasks.push(cb.value);
+      });
+      var selDatasets = [];
+      document.querySelectorAll('.ana-dataset-cb').forEach(function(cb) {
+        if (cb.checked) selDatasets.push(cb.value);
+      });
+      var winnerFilter = (document.getElementById('ana-winner-sel') || {}).value || 'all';
+
+      // Filter individual rows by all active filters
+      var filtered = visibleRows().filter(function(r) {
+        if (!_ANA_PARAMS.every(function(p) {
+          return r[p] >= _anaVals[p][_anaState[p].lo] && r[p] <= _anaVals[p][_anaState[p].hi];
+        })) return false;
+        if (selTasks.length > 0 && selTasks.indexOf(r.task) === -1) return false;
+        if (selDatasets.length > 0 && selDatasets.indexOf(r.dataset) === -1) return false;
+        return true;
+      });
+
+      // Group into runs (unique dataset × mission × task × n × m × D × T × ensemble).
+      // Same key as computeScores() so run counts and scores agree.
+      var runMap = {}, runKeys = [];
+      filtered.forEach(function(r) {
+        var k = [r.dataset, r.mission, r.task, r.n, r.m, r.D, r.T, r.ensemble].join('||');
+        if (!runMap[k]) {
+          runMap[k] = {
+            dataset: r.dataset, mission: r.mission, task: r.task,
+            n: r.n, m: r.m, D: r.D, T: r.T, ensemble: r.ensemble,
+            methods: {}, rows: []
+          };
+          runKeys.push(k);
+        }
+        runMap[k].methods[r.approach] = {
+          t: r.running_time,
+          ns: r.not_supported,
+          mc: r.memory_crash,
+          re: r.runtime_error
+        };
+        runMap[k].rows.push(r);
+      });
+
+      // Compute winner per run (method with lowest positive valid time)
+      runKeys.forEach(function(k) {
+        var g = runMap[k];
+        var best = null, bestT = Infinity;
+        Object.keys(g.methods).forEach(function(m) {
+          var c = g.methods[m];
+          if (!c.ns && !c.mc && !c.re && c.t > 0 && c.t < bestT) {
+            bestT = c.t; best = m;
+          }
+        });
+        g.winner = best || '__all_failed__';
+      });
+
+      // Apply winner filter
+      if (winnerFilter !== 'all') {
+        runKeys = runKeys.filter(function(k) { return runMap[k].winner === winnerFilter; });
+      }
+
+      // The surviving rows, so the score can go through computeScores() rather
+      // than a second, drift-prone scoring implementation.
+      var rows = [];
+      runKeys.forEach(function(k) { rows = rows.concat(runMap[k].rows); });
+
+      return { runMap: runMap, runKeys: runKeys, rows: rows };
+    }
+
+    function _makePieLayout(title, color) {
+      return {
+        title: { text: title, font: { size: 13, color: color || '#343a40' } },
+        margin: { t: 44, b: 8, l: 8, r: 8 },
+        height: 270,
+        showlegend: true,
+        legend: { font: { size: 10 }, orientation: 'v' },
+        paper_bgcolor: 'rgba(0,0,0,0)',
+      };
+    }
+
+    function renderAnaMissionsPies(runMap, runKeys) {
+      var el = document.getElementById('ana-missions-pies');
+      if (runKeys.length === 0) {
+        el.innerHTML = '<p style="color:#888;font-size:0.9rem;padding:8px 0">No runs match the current filters.</p>';
+        return;
+      }
+
+      // Single row: n, m, D (numeric), then Task type, Ensemble type (categorical).
+      // Visibility is based on ALL runs in DATA, not the current filter selection.
+      var allDims = [
+        { key: 'n',        label: 'n — explain set size', numeric: true },
+        { key: 'm',        label: 'm — background size',  numeric: true,
+          skip: _allUniqueM.length === 1 && _allUniqueM[0] === '0' },
+        { key: 'D',        label: 'D — max tree depth',   numeric: true },
+        { key: 'T',        label: 'T — number of trees',   numeric: true },
+        { key: 'task',     label: 'Task type',            fmt: taskDisplayName,
+          skip: _allUniqueTask.length <= 1 },
+        { key: 'ensemble', label: 'Ensemble type',
+          skip: _allUniqueEnsemble.length <= 1 },
+      ].filter(function(d) { return !d.skip; });
+
+      var piesHtml = '<div class="ana-pies-row">';
+      allDims.forEach(function(d) {
+        var cls = d.fmt || !d.numeric ? 'ana-pie-cell-wide' : 'ana-pie-cell';
+        piesHtml += '<div id="ana-pie-' + d.key + '" class="' + cls + '"></div>';
+      });
+      piesHtml += '</div>';
+      el.innerHTML = piesHtml;
+
+      allDims.forEach(function(dim) {
+        var counts = {};
+        runKeys.forEach(function(k) {
+          var val = String(runMap[k][dim.key]);
+          if (dim.fmt) val = dim.fmt(val);
+          counts[val] = (counts[val] || 0) + 1;
+        });
+        var labels = Object.keys(counts).sort(function(a, b) {
+          if (dim.numeric) return parseFloat(a) - parseFloat(b);
+          return String(a).localeCompare(String(b));
+        });
+        var values = labels.map(function(l) { return counts[l]; });
+        var trace = { type: 'pie', labels: labels, values: values, hole: 0.35,
+          textinfo: 'percent',
+          hovertemplate: '<b>%{label}</b><br>%{value} runs (%{percent})<extra></extra>' };
+        if (dim.numeric) { trace.sort = false; trace.direction = 'clockwise'; }
+        Plotly.newPlot('ana-pie-' + dim.key, [trace], _makePieLayout(dim.label),
+          { displayModeBar: false, responsive: true });
+      });
+    }
+
+    function renderAnaScore(rows) {
+      var el = document.getElementById('ana-score');
+      if (!el) return;
+
+      var result = computeScores(rows).overall;
+      if (!result) {
+        el.innerHTML = '<span style="color:#adb5bd;font-size:0.83rem">No comparable runs in range.</span>';
+        return;
+      }
+      var scores = result.scores;
+      var maxScore = Math.max.apply(null, Object.keys(scores).map(function(m) { return scores[m]; }));
+      var html = Object.keys(scores).sort().map(function(m) {
+        return renderMethodBadge(m, scores[m], maxScore);
+      }).join('<span class="msb-sep">vs</span>');
+      html += '<span style="color:#adb5bd;font-size:0.78rem;margin-left:6px">(' + result.n + ' runs)</span>';
+      el.innerHTML = html;
+    }
+
+    function renderAnaMethodsPies(runMap, runKeys) {
+      var el = document.getElementById('ana-methods-pies');
+      var methods = selectedMethods;
+      if (runKeys.length === 0 || methods.length === 0) { el.innerHTML = ''; return; }
+
+      var piesHtml = '<div class="ana-pies-row">';
+      piesHtml += '<div id="ana-pie-winner" class="ana-pie-cell-wide"></div>';
+      methods.forEach(function(m) {
+        var safeId = m.replace(/[^a-zA-Z0-9]/g, '_');
+        piesHtml += '<div id="ana-mpie-' + safeId + '" class="ana-pie-cell"></div>';
+      });
+      piesHtml += '</div>';
+      el.innerHTML = piesHtml;
+
+      // Winner pie
+      var wCounts = {};
+      runKeys.forEach(function(k) {
+        var w = runMap[k].winner;
+        var lbl = (w === '__all_failed__') ? 'All Failed' : methodLabel(w);
+        wCounts[lbl] = (wCounts[lbl] || 0) + 1;
+      });
+      var wLabels = Object.keys(wCounts);
+      var wValues = wLabels.map(function(l) { return wCounts[l]; });
+      var wColors = wLabels.map(function(l) {
+        if (l === 'All Failed') return '#d62728';
+        var mn = ALL_METHODS.find(function(m) { return methodLabel(m) === l; });
+        return mn ? methodColor(mn) : '#adb5bd';
+      });
+      Plotly.newPlot('ana-pie-winner',
+        [{ type: 'pie', labels: wLabels, values: wValues, hole: 0.35,
+           marker: { colors: wColors }, textinfo: 'percent',
+           hovertemplate: '<b>%{label}</b><br>%{value} runs (%{percent})<extra></extra>' }],
+        _makePieLayout('Winner'),
+        { displayModeBar: false, responsive: true }
+      );
+
+      var STATUS_LABELS = ['Won', 'Lost', 'Not Supported', 'Memory Crash', 'Exception Crash'];
+      var STATUS_KEYS   = ['won', 'lost', 'not_supported', 'memory_crash', 'runtime_error'];
+      var STATUS_COLORS = ['#2ca02c', '#1f77b4', '#adb5bd', '#d62728', '#ff7f0e'];
+
+      methods.forEach(function(m) {
+        var counts = { won: 0, lost: 0, not_supported: 0, memory_crash: 0, runtime_error: 0 };
+        runKeys.forEach(function(k) {
+          var g = runMap[k];
+          var cell = g.methods[m];
+          if (!cell) return;
+          if (cell.ns)        { counts.not_supported++; }
+          else if (cell.mc)   { counts.memory_crash++;  }
+          else if (cell.re)   { counts.runtime_error++; }
+          else if (g.winner === m) { counts.won++; }
+          else                { counts.lost++;          }
+        });
+
+        var filtLabels = [], filtValues = [], filtColors = [];
+        STATUS_KEYS.forEach(function(sk, i) {
+          if (counts[sk] > 0) {
+            filtLabels.push(STATUS_LABELS[i]);
+            filtValues.push(counts[sk]);
+            filtColors.push(STATUS_COLORS[i]);
+          }
+        });
+        if (filtValues.length === 0) {
+          filtLabels = ['No data']; filtValues = [1]; filtColors = ['#dee2e6'];
+        }
+
+        var safeId = m.replace(/[^a-zA-Z0-9]/g, '_');
+        Plotly.newPlot(
+          'ana-mpie-' + safeId,
+          [{ type: 'pie', labels: filtLabels, values: filtValues, hole: 0.35,
+             marker: { colors: filtColors }, textinfo: 'percent',
+             hovertemplate: '<b>%{label}</b><br>%{value} runs (%{percent})<extra></extra>' }],
+          _makePieLayout(methodLabel(m), methodColor(m)),
+          { displayModeBar: false, responsive: true }
+        );
+      });
+    }
+
+    function renderAnalytics() {
+      var result = getAnaFilteredRuns();
+      renderAnaScore(result.rows);
+      renderAnaMissionsPies(result.runMap, result.runKeys);
+      renderAnaMethodsPies(result.runMap, result.runKeys);
+    }
+
+    // -----------------------------------------------------------------------
+    // Winner dropdowns — rebuilt on every method-filter change so they only
+    // offer methods that are actually selected.  The current choice survives if
+    // it is still available, otherwise it falls back to "All runs".
+    // -----------------------------------------------------------------------
+    function refreshWinnerSelect(prefix) {
+      var sel = document.getElementById(prefix + '-winner-sel');
+      if (!sel) return;
+      var prev = sel.value || 'all';
+      var html = '<option value="all">All runs</option>';
+      selectedMethods.forEach(function(m) {
+        html += '<option value="' + m + '">' + methodLabel(m) + ' wins</option>';
+      });
+      sel.innerHTML = html;
+      sel.value = (prev !== 'all' && selectedMethods.indexOf(prev) !== -1) ? prev : 'all';
+    }
+
+    // -----------------------------------------------------------------------
+    // Central re-render — the single entry point the method filter drives.
+    // Every score on the page comes from CURRENT_SCORES or a computeScores()
+    // call over visibleRows(), so nothing can go stale behind the filter.
+    // -----------------------------------------------------------------------
+    function rerenderAll() {
+      CURRENT_SCORES = computeScores(visibleRows());
+      renderScoreSummary();
+      updateFilteredScore();
+      render();
+      refreshWinnerSelect('ar');
+      renderAllResultsTable();
+      refreshWinnerSelect('ana');
+      renderAnalytics();
+    }
+
+    // -----------------------------------------------------------------------
+    // Initialise — build the static DOM once, then render everything.
+    // -----------------------------------------------------------------------
+    buildMethodBar();
+    buildScoreboard();
+    buildDualSliders();
+    buildAnaFilters();
+    rerenderAll();
+  </script>
+</body>
+</html>

@@ -16,3 +16,5 @@ venv/
 /cache/
 /results/
 data/*
+/treeModels/
+/benchmarks/wip/
